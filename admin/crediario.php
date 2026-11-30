@@ -3,6 +3,7 @@
  * crediario.php - Clientes que estão pagando no crediário (carnê) e baixa de cada parcela paga.
  * As vendas no crediário são feitas na Nova venda (forma de pagamento "Crediário").
  * Ações (somente via POST): dar baixa numa parcela (data, forma e valor que a cliente pagou) e desfazer a baixa.
+ * Depois da baixa abre o detalhe dela (crediario_baixa.php), com o comprovante para imprimir.
  * Se o valor pago for menor ou maior que a parcela, a diferença é recalculada nas parcelas seguintes em aberto.
  * A tabela CREDIARIO_PARCELA é criada sozinha na primeira vez que a tela é aberta.
  */
@@ -32,6 +33,7 @@ if (ehPost()) {
             $p = buscarParcela($id);
             definirMensagem('sucesso', $rotulo . ' baixada: ' . formatarMoeda($p['VALOR_PAGO']) . ' em ' . $p['FORMA_RECEBIMENTO']
                 . ', dia ' . formatarData($p['DATA_PAGAMENTO']) . '.' . ($recalculo !== '' ? ' ' . $recalculo : ''));
+            redirecionar('crediario_baixa.php?id=' . $id . '&imprimir=1');   // detalhe da baixa, com o comprovante
         } elseif ($acao === 'desfazer') {
             desfazerBaixaParcela($id);
             definirMensagem('sucesso', 'Baixa desfeita: ' . mb_strtolower(mb_substr($rotulo, 0, 1)) . mb_substr($rotulo, 1) . ' voltou a ficar em aberto.');
@@ -201,6 +203,7 @@ require __DIR__ . '/includes/cabecalho.php';
                                                 <span class="badge badge-sucesso">Paga</span>
                                                 <small class="texto-suave"><?= formatarData($p['DATA_PAGAMENTO']) ?> · <?= e($p['FORMA_RECEBIMENTO']) ?></small>
                                                 <?php if ($p['OBSERVACAO']): ?><small class="texto-suave"><?= e($p['OBSERVACAO']) ?></small><?php endif; ?>
+                                                <small><a href="crediario_baixa.php?id=<?= (int) $p['ID'] ?>">Ver comprovante</a></small>
                                             <?php elseif ($p['STATUS'] === PARCELA_ABATIDA): ?>
                                                 <span class="badge">Abatida (devolução<?= $p['ID_DEVOLUCAO'] ? ' #' . (int) $p['ID_DEVOLUCAO'] : '' ?>)</span>
                                             <?php elseif ($p['ATRASO'] > 0): ?>

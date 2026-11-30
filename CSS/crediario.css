@@ -56,3 +56,10 @@
 html[data-tema="escuro"] .campo-valor-pago { color: var(--cor-rotulo); }
 html[data-tema="escuro"] .campo-valor-pago input { background: #1b1815; color: var(--cor-texto); border-color: var(--cor-borda); }
 html[data-tema="escuro"] .previa-baixa { color: #e0b25c; }
+
+/* Detalhe da baixa (crediario_baixa.php) */
+.lista-resumo dd.dd-texto { font-weight: 400; max-width: 65%; }
+.acoes-baixa { margin-top: 16px; }
+.cartao-titulo strong { white-space: nowrap; }
+.lista-recentes li.parcela-destaque { background: #f6efe7; border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+html[data-tema="escuro"] .lista-recentes li.parcela-destaque { background: var(--cor-destaque); }

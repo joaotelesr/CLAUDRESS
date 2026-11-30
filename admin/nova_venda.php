@@ -8,9 +8,13 @@
  * nova_venda.php?cliente=ID abre a tela já com a cliente escolhida.
  * Crédito na loja: quando a cliente tem saldo, aparece "Pagar com crédito da loja" no quadro de pagamento.
  * Forma "Crediário": escolhe nº de parcelas e 1º vencimento; as parcelas aparecem em crediario.php para dar baixa.
+ * Quadro "Entrega" ("Enviar para a cliente"): endereço do cadastro ou outro endereço (pergunta se atualiza o cadastro),
+ * peso e medidas do pacote, e o frete calculado no Melhor Envio (Correios e transportadoras, frete_cotar.php) vai para
+ * o campo Frete. Serviço, pacote e endereço ficam guardados para a tela da etiqueta (envio_etiqueta.php).
  */
 require_once __DIR__ . '/../config/config.php';
 require_once RAIZ_PROJETO . '/funcoes/vendas_funcoes.php';
+require_once RAIZ_PROJETO . '/funcoes/melhorenvio_funcoes.php';
 
 garantirTabelasCrediario();   // cria a tabela de parcelas na primeira vez (fora da transação da venda)
 garantirTabelasDevolucao();   // e a do crédito na loja
@@ -53,12 +57,32 @@ if (ehPost()) {
     $erros  = $r['erros'];
     $estado = $r['estado'];
 
+    // Entrega em outro endereço: confere antes de gravar a venda
+    $outroEndereco = null;
+    if (!empty($_POST['frete_correios']) && ($_POST['entrega_tipo'] ?? '') === 'outro') {
+        [$outroEndereco, $errosEntrega] = lerEnderecoEntrega($_POST);
+        $erros = array_merge($erros, $errosEntrega);
+    }
+
     if (empty($erros)) {
         try {
             $codigo = registrarVenda($r['venda']);
             if ($r['venda']['status'] === STATUS_CONDICAO) {
                 definirMensagem('sucesso', 'Condição #' . $codigo . ' gravada para ' . $r['estado']['cliente']['nome'] . '. As peças ficaram reservadas.');
                 redirecionar('condicoes.php');
+            }
+            if (!empty($_POST['frete_correios'])) {
+                try {
+                    salvarFreteEscolhido((int) $codigo, $_POST);   // a etiqueta já abre com este serviço e pacote
+                    if ($outroEndereco !== null) {
+                        salvarEntregaVenda((int) $codigo, $outroEndereco);   // a etiqueta vai para este endereço
+                        if (($_POST['entrega_atualizar'] ?? '') === 'sim') {
+                            atualizarEnderecoCliente((int) $r['venda']['cliente_id'], $outroEndereco);
+                        }
+                    }
+                } catch (Throwable $ex) {
+                    // a venda já foi gravada; sem isso a tela da etiqueta só não vem preenchida
+                }
             }
             $msg = 'Venda #' . $codigo . ' registrada com sucesso.';
             if ($r['venda']['condicao_id']) {
@@ -75,7 +99,7 @@ if (ehPost()) {
                 }
             }
             definirMensagem('sucesso', $msg);
-            redirecionar('venda_detalhe.php?id=' . $codigo);
+            redirecionar('venda_detalhe.php?id=' . $codigo . '&imprimir=1');   // o detalhe pergunta se quer imprimir a nota
         } catch (RuntimeException $ex) {
             $erros[] = $ex->getMessage();
         } catch (PDOException $ex) {
@@ -98,11 +122,27 @@ $config = [
     ],
 ];
 
+// Entrega pelo Melhor Envio: pacotes padrão, se dá para cotar e o que já foi preenchido (página voltou com erro)
+$configEnvio = configMelhorEnvio();
+$freteVenda  = [
+    'pacotes'     => pacotesPadrao($configEnvio),
+    'configurado' => empty(pendenciasCotacao($configEnvio)),
+    'marcado'     => !empty($_POST['frete_correios']),
+    'entrega_tipo' => ($_POST['entrega_tipo'] ?? '') === 'outro' ? 'outro' : 'cadastro',
+    'entrega_atualizar' => in_array($_POST['entrega_atualizar'] ?? '', ['sim', 'nao'], true) ? $_POST['entrega_atualizar'] : '',
+    'entrega'     => lerEnderecoEntrega($_POST)[0],
+    'escolhido'   => [
+        'servico' => (int) ($_POST['frete_servico'] ?? 0), 'peso' => (string) ($_POST['frete_peso'] ?? ''),
+        'altura' => (string) ($_POST['frete_altura'] ?? ''), 'largura' => (string) ($_POST['frete_largura'] ?? ''),
+        'comprimento' => (string) ($_POST['frete_comprimento'] ?? ''),
+    ],
+];
+
 $emCondicao   = !empty($estado['condicao_id']);
 $emTroca      = !empty($estado['troca_id']);
 $tituloPagina = $emCondicao ? 'Finalizar condição #' . (int) $estado['condicao_id'] : ($emTroca ? 'Troca #' . (int) $estado['troca_id'] . ': peças novas' : 'Nova venda');
 $valorCredito = (float) ($estado['credito_usar'] ?? 0);
-$cssPagina    = ['cadastros.css', 'vendas.css', 'crediario.css'];
+$cssPagina    = ['cadastros.css', 'vendas.css', 'crediario.css', 'envios.css'];
 
 require __DIR__ . '/includes/cabecalho.php';
 ?>
@@ -174,6 +214,93 @@ require __DIR__ . '/includes/cabecalho.php';
                 </div>
                 <p class="estado-vazio" id="itens-vazio">Nenhum produto adicionado.</p>
             </section>
+
+            <!-- Entrega: frete pelo Melhor Envio (Correios e transportadoras) com o endereço do cadastro ou outro -->
+            <section class="cartao cartao-entrega" id="bloco-frete">
+                <div class="cartao-titulo">
+                    <h2>Entrega</h2>
+                    <label class="linha-check entrega-liga">
+                        <input type="checkbox" name="frete_correios" id="frete-correios" value="1" <?= $freteVenda['marcado'] ? 'checked' : '' ?>>
+                        Enviar para a cliente
+                    </label>
+                </div>
+                <p class="texto-suave entrega-dica" id="entrega-dica">Marque para calcular o frete (Correios e transportadoras do Melhor Envio). Venda no balcão não precisa.</p>
+
+                <div id="frete-painel" hidden>
+                    <?php if (!$freteVenda['configurado']): ?>
+                        <p class="frete-aviso">Para calcular, configure o Melhor Envio em <a href="envio_config.php">Envios → Configurar</a>. Dá para digitar o frete à mão no quadro Pagamento.</p>
+                    <?php else: ?>
+                        <div class="entrega-passo">
+                            <h3>1. Para onde vai</h3>
+                            <label class="opcao-endereco">
+                                <input type="radio" name="entrega_tipo" value="cadastro" <?= $freteVenda['entrega_tipo'] !== 'outro' ? 'checked' : '' ?>>
+                                <span><strong>Endereço do cadastro</strong><small id="endereco-cadastro">Escolha a cliente para ver o endereço.</small></span>
+                            </label>
+                            <label class="opcao-endereco">
+                                <input type="radio" name="entrega_tipo" value="outro" <?= $freteVenda['entrega_tipo'] === 'outro' ? 'checked' : '' ?>>
+                                <span><strong>Outro endereço</strong><small>a cliente pediu para entregar em outro lugar</small></span>
+                            </label>
+
+                            <div class="outro-endereco" id="outro-endereco" hidden>
+                                <?php $en = $freteVenda['entrega']; ?>
+                                <div class="grade-endereco">
+                                    <div class="campo"><label for="entrega-cep">CEP</label>
+                                        <input type="text" id="entrega-cep" name="entrega_cep" inputmode="numeric" maxlength="9" value="<?= e($en['cep']) ?>" placeholder="00000-000">
+                                        <small class="texto-suave" id="entrega-cep-situacao"></small></div>
+                                    <div class="campo campo-largo"><label for="entrega-endereco">Endereço</label>
+                                        <input type="text" id="entrega-endereco" name="entrega_endereco" maxlength="120" value="<?= e($en['endereco']) ?>"></div>
+                                    <div class="campo"><label for="entrega-numero">Número</label>
+                                        <input type="text" id="entrega-numero" name="entrega_numero" maxlength="20" value="<?= e($en['numero']) ?>"></div>
+                                    <div class="campo"><label for="entrega-complemento">Complemento</label>
+                                        <input type="text" id="entrega-complemento" name="entrega_complemento" maxlength="60" value="<?= e($en['complemento']) ?>"></div>
+                                    <div class="campo"><label for="entrega-bairro">Bairro</label>
+                                        <input type="text" id="entrega-bairro" name="entrega_bairro" maxlength="60" value="<?= e($en['bairro']) ?>"></div>
+                                    <div class="campo"><label for="entrega-cidade">Cidade</label>
+                                        <input type="text" id="entrega-cidade" name="entrega_cidade" maxlength="60" value="<?= e($en['cidade']) ?>"></div>
+                                    <div class="campo"><label for="entrega-uf">UF</label>
+                                        <input type="text" id="entrega-uf" name="entrega_uf" maxlength="2" value="<?= e($en['uf']) ?>"></div>
+                                </div>
+                                <fieldset class="pergunta-cadastro">
+                                    <legend>Atualizar o cadastro da cliente com este endereço?</legend>
+                                    <label class="linha-check"><input type="radio" name="entrega_atualizar" value="sim" <?= $freteVenda['entrega_atualizar'] === 'sim' ? 'checked' : '' ?>> Sim, passa a ser o endereço dela</label>
+                                    <label class="linha-check"><input type="radio" name="entrega_atualizar" value="nao" <?= $freteVenda['entrega_atualizar'] === 'nao' ? 'checked' : '' ?>> Não, só para esta entrega</label>
+                                </fieldset>
+                            </div>
+                        </div>
+
+                        <div class="entrega-passo pacote-destaque">
+                            <h3>2. Pacote <small>o frete muda com o peso e o tamanho</small></h3>
+                            <?php if (!empty($freteVenda['pacotes'])): ?>
+                                <div class="frete-pacotes">
+                                    <span class="texto-suave">Atalhos:</span>
+                                    <?php foreach ($freteVenda['pacotes'] as $i => $p): ?>
+                                        <button type="button" class="botao botao-secundario botao-pequeno" data-frete-pacote="<?= $i ?>"><?= e($p['nome']) ?></button>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                            <div class="frete-medidas">
+                                <label>Peso (kg)<input type="text" name="frete_peso" id="frete-peso" inputmode="decimal" placeholder="0,5"></label>
+                                <label>Altura (cm)<input type="text" name="frete_altura" id="frete-altura" inputmode="numeric" placeholder="10"></label>
+                                <label>Largura (cm)<input type="text" name="frete_largura" id="frete-largura" inputmode="numeric" placeholder="20"></label>
+                                <label>Comprimento (cm)<input type="text" name="frete_comprimento" id="frete-comprimento" inputmode="numeric" placeholder="30"></label>
+                            </div>
+                        </div>
+
+                        <div class="entrega-passo">
+                            <div class="entrega-passo-titulo">
+                                <h3>3. Frete</h3>
+                                <button type="button" class="botao botao-primario botao-pequeno" id="frete-calcular"><?= icone('busca', 14) ?> Calcular frete</button>
+                            </div>
+                            <p class="frete-destino" id="frete-destino"></p>
+                            <div class="frete-opcoes" id="frete-opcoes" aria-live="polite"><p class="frete-aviso">Preencha o pacote e clique em "Calcular frete".</p></div>
+                        </div>
+                        <input type="hidden" name="frete_servico" id="frete-servico">
+                        <input type="hidden" name="frete_servico_nome" id="frete-servico-nome">
+                        <input type="hidden" name="frete_preco" id="frete-preco">
+                        <input type="hidden" name="frete_prazo" id="frete-prazo">
+                    <?php endif; ?>
+                </div>
+            </section>
         </div>
 
         <aside class="coluna-pilha">
@@ -187,6 +314,7 @@ require __DIR__ . '/includes/cabecalho.php';
                     <div class="campo">
                         <label for="frete">Frete (R$)</label>
                         <input type="text" id="frete" name="frete" inputmode="decimal" value="<?= $estado['frete'] > 0 ? e(number_format($estado['frete'], 2, ',', '')) : '' ?>" placeholder="0,00">
+                        <small class="texto-suave" id="frete-escolhido"></small>
                     </div>
                 </div>
 
@@ -211,6 +339,7 @@ require __DIR__ . '/includes/cabecalho.php';
                     <div><dt>Subtotal</dt><dd id="r-subtotal">R$ 0,00</dd></div>
                     <div><dt>Desconto</dt><dd id="r-desconto">R$ 0,00</dd></div>
                     <div id="linha-credito" hidden><dt>Crédito da loja</dt><dd id="r-credito">R$ 0,00</dd></div>
+                    <div id="linha-frete" hidden><dt>Frete</dt><dd id="r-frete">R$ 0,00</dd></div>
                     <div class="total"><dt>Total a pagar</dt><dd id="r-total">R$ 0,00</dd></div>
                     <div><dt>Pagamentos</dt><dd id="r-pago">R$ 0,00</dd></div>
                     <div><dt>Diferença</dt><dd id="r-dif">R$ 0,00</dd></div>
@@ -230,5 +359,7 @@ require __DIR__ . '/includes/cabecalho.php';
 </form>
 
 <script>window.NOVA_VENDA = <?= json_encode($config, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
+<script>window.FRETE_VENDA = <?= json_encode($freteVenda, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
+<script src="../JS/frete_venda.js"></script>
 <script src="../JS/venda.js"></script>
 <?php require __DIR__ . '/includes/rodape.php'; ?>

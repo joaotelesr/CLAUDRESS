@@ -38,6 +38,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Resumo */
 .lista-resumo { margin: 16px 0 0; }
 .lista-resumo > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f0ebe5; font-size: 0.9rem; }
+.lista-resumo > div[hidden] { display: none; }
 .lista-resumo dt { color: #8a8178; }
 .lista-resumo dd { margin: 0; font-weight: 600; text-align: right; }
 .lista-resumo .total { font-size: 1.05rem; }
@@ -97,3 +98,12 @@ html[data-tema="escuro"] .bloco-credito.tem-credito .credito-saldo strong { colo
 html[data-tema="escuro"] .cartao-cancelamento { border-color: #5a3229; }
 html[data-tema="escuro"] .botao-perigo-cheio { color: #1e1915; }
 .tabela td.texto-direita > strong { white-space: nowrap; }
+
+/* Janela "Deseja imprimir a nota?" (admin/includes/impressao_nota.php) */
+.modal { width: min(420px, calc(100vw - 32px)); padding: 26px 24px 22px; border: 1px solid var(--cor-borda); border-radius: 16px; background: var(--cor-superficie); color: var(--cor-texto); box-shadow: 0 20px 60px rgba(0, 0, 0, .25); text-align: center; }
+.modal::backdrop { background: rgba(47, 42, 38, .45); }
+.modal h2 { font-size: 1.1rem; margin-top: 10px; }
+.modal p { margin-top: 8px; font-size: .88rem; }
+.modal-icone { display: inline-flex; padding: 12px; border-radius: 50%; background: #f3ebe3; color: var(--cor-primaria-escura); }
+.modal-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
+.modal-botoes .botao { min-width: 130px; justify-content: center; }

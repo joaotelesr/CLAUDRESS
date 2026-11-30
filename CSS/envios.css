@@ -1,0 +1,156 @@
+/* envios.css - Etiquetas do Melhor Envio: tela da etiqueta, lista de envios e configurações */
+
+/* Aviso de ambiente (teste x conta real) */
+.aviso-ambiente { margin: 16px 0; padding: 10px 16px; border-radius: 10px; font-size: .9rem; }
+.aviso-teste { background: #e8eef7; color: #36527d; border: 1px solid #cfdcef; }
+.aviso-producao { background: #fbefd6; color: #7a4f0c; border: 1px solid #f1dcae; }
+.alerta + .alerta, .aviso-ambiente + .alerta { margin-top: 12px; }
+.alerta { margin-bottom: 4px; }
+.alerta-compacto { margin-top: 12px; font-size: .85rem; }
+
+/* Tela da etiqueta */
+.envio-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 20px; align-items: start; margin-top: 16px; }
+@media (max-width: 900px) { .envio-layout { grid-template-columns: 1fr; } }
+.dica-pacote { font-size: .86rem; margin-bottom: 10px; }
+.pacotes-atalho { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.pacotes-atalho .botao { flex-direction: column; align-items: flex-start; gap: 0; }
+.pacotes-atalho small { font-weight: 400; color: var(--cor-suave); font-size: .74rem; }
+.grade-pacote { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.endereco-envio { font-style: normal; line-height: 1.6; font-size: .92rem; }
+.endereco-envio strong { display: block; }
+.texto-pequeno { font-size: .8rem; margin-top: 10px; }
+
+/* Opções de frete (cartões com rádio) */
+.opcoes-frete, .escolha-ambiente { display: flex; flex-direction: column; gap: 8px; }
+.escolha-ambiente { flex-direction: row; flex-wrap: wrap; margin-bottom: 18px; }
+.escolha-ambiente .opcao-frete { flex: 1 1 260px; }
+.opcao-frete { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--cor-borda); border-radius: 10px; cursor: pointer; background: var(--cor-superficie); }
+.opcao-frete:hover { border-color: var(--cor-primaria); }
+.opcao-frete:has(input:checked) { border-color: var(--cor-primaria); background: #f8f1ea; }
+.opcao-frete input[type="radio"] { accent-color: var(--cor-primaria); width: 18px; height: 18px; flex-shrink: 0; }
+.opcao-nome { flex: 1; min-width: 0; }
+.opcao-nome strong { display: block; }
+.opcao-nome small { color: var(--cor-suave); font-size: .8rem; }
+.opcao-preco { font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+.opcao-indisponivel { opacity: .6; cursor: not-allowed; }
+.frete-cobrado { margin-top: 14px; font-size: .9rem; color: var(--cor-suave); }
+.frete-cobrado strong { color: var(--cor-texto); }
+.saldo-me { font-size: .85rem; color: var(--cor-suave); }
+.saldo-me strong { color: var(--cor-texto); }
+
+/* Lista de envios */
+.indicadores-compactos { margin: 16px 0 20px; }
+.indicador-envio { flex-direction: column; align-items: flex-start; gap: 2px; text-decoration: none; color: inherit; }
+.indicador-envio .indicador-detalhe { font-size: .78rem; color: var(--cor-suave); }
+.codigo-rastreio { font-family: ui-monospace, Consolas, monospace; font-size: .86rem; letter-spacing: .02em; }
+.erro-envio { display: block; margin-top: 4px; color: var(--cor-erro); font-size: .78rem; max-width: 320px; }
+.acoes-envio { flex-wrap: wrap; align-items: center; }
+.botao-whatsapp { background: #25d366; color: #fff; }
+.botao-whatsapp:hover { background: #1ebe5a; }
+.linha-cancelada td { color: var(--cor-suave); }
+.tabela-envios td { vertical-align: top; }
+
+/* Cartão "Envio" no detalhe da venda */
+.item-envio { flex-direction: column; align-items: stretch !important; }
+.item-envio .badge { margin-left: 6px; vertical-align: middle; }
+.item-envio .acoes-envio { justify-content: flex-start; margin-top: 10px; }
+
+/* Configurações */
+.ajuda-token { margin-top: 18px; padding: 12px 14px; background: var(--cor-fundo); border-radius: 10px; font-size: .9rem; }
+.ajuda-token summary { cursor: pointer; font-weight: 600; }
+.ajuda-token ol { margin: 10px 0 0; padding-left: 20px; line-height: 1.7; }
+.checkbox-linha { display: flex !important; align-items: center; gap: 8px; font-weight: 400 !important; font-size: .9rem !important; color: var(--cor-texto) !important; cursor: pointer; }
+.rotulo-grupo { font-size: .82rem; font-weight: 600; color: #5d554d; }
+.tabela-pacotes input { width: 100%; min-width: 70px; padding: 8px 10px; border: 1px solid var(--cor-borda); border-radius: 8px; font: inherit; font-size: .9rem; background: var(--cor-superficie); color: inherit; }
+.tabela-pacotes td { padding: 6px; }
+
+/* "Como envia": lista simples, um grupo embaixo do outro */
+.grupo-lista { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 14px 0; border: 0; border-top: 1px solid var(--cor-borda); min-width: 0; }
+.cartao-titulo + .grupo-lista { border-top: 0; padding-top: 0; }
+.grupo-lista legend { float: left; width: 100%; padding: 0; margin-bottom: 6px; }
+.grupo-lista legend + * { clear: both; }
+.grupo-lista .rotulo-grupo { margin-bottom: 4px; }
+.grupo-lista small.texto-suave { font-size: .8rem; margin-top: 2px; }
+.select-curto { max-width: 340px; width: 100%; padding: 10px 12px; border: 1px solid var(--cor-borda); border-radius: 10px; font: inherit; font-size: .92rem; background: var(--cor-superficie); color: inherit; }
+.linha-check { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 5px 0; font-size: .92rem; cursor: pointer; }
+.linha-check small { color: var(--cor-suave); font-size: .82rem; }
+.linha-check input[type="checkbox"], .checkbox-linha input[type="checkbox"] { width: 17px; height: 17px; margin: 0; padding: 0; flex: 0 0 auto; accent-color: var(--cor-primaria); }
+.checkbox-linha { justify-content: flex-start; }
+@media (max-width: 560px) { .linha-check small { flex-basis: 100%; padding-left: 27px; } }
+
+/* Nova venda: "Enviar pelos Correios" */
+.bloco-frete { margin: 14px 0 4px; padding: 10px 12px; border: 1px solid var(--cor-borda); border-radius: 10px; }
+.bloco-frete > .linha-check { padding: 2px 0; }
+#frete-painel { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+#frete-painel[hidden] { display: none; }
+.frete-destino { font-size: .85rem; color: var(--cor-suave); }
+.frete-destino strong { color: var(--cor-texto); }
+.frete-pacotes { display: flex; flex-wrap: wrap; gap: 6px; }
+.frete-pacotes .botao.ativo { border-color: var(--cor-primaria); color: var(--cor-primaria-escura); }
+.frete-medidas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.frete-medidas label { display: flex; flex-direction: column; gap: 4px; white-space: nowrap; font-size: .8rem; font-weight: 600; color: var(--cor-suave); }
+.frete-medidas input { width: 100%; padding: 7px 8px; border: 1px solid var(--cor-borda); border-radius: 8px; font: inherit; font-size: .88rem; background: var(--cor-superficie); color: inherit; }
+.frete-opcoes { display: flex; flex-direction: column; gap: 6px; }
+.frete-opcao { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--cor-borda); border-radius: 8px; cursor: pointer; font-size: .88rem; }
+.frete-opcao input { margin: 0; accent-color: var(--cor-primaria); flex: 0 0 auto; }
+.frete-opcao.escolhida { border-color: var(--cor-primaria); background: #f8f1ea; }
+.frete-opcao.indisponivel { opacity: .55; cursor: not-allowed; }
+.frete-opcao-nome { flex: 1; min-width: 0; }
+.frete-opcao-nome small { display: block; color: var(--cor-suave); font-size: .74rem; }
+.frete-aviso { font-size: .82rem; color: var(--cor-suave); }
+.frete-erro { color: var(--cor-erro); }
+
+
+/* Cartão Entrega na Nova venda */
+.cartao-entrega .cartao-titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.entrega-liga { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; padding: 6px 12px; border: 1px solid var(--cor-borda); border-radius: 99px; }
+.entrega-liga:has(input:checked) { border-color: var(--cor-primaria); color: var(--cor-primaria-escura); }
+.entrega-liga input { width: 18px; height: 18px; margin: 0; accent-color: var(--cor-primaria); }
+.entrega-dica { margin: 4px 0 0; font-size: .85rem; }
+.cartao-entrega #frete-painel { gap: 14px; margin-top: 12px; }
+.entrega-passo { display: flex; flex-direction: column; gap: 8px; }
+.entrega-passo h3 { margin: 0; font-size: .95rem; }
+.entrega-passo h3 small { font-weight: 400; color: var(--cor-suave); font-size: .8rem; margin-left: 6px; }
+.entrega-passo-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pacote-destaque { padding: 12px 14px; border: 2px solid var(--cor-primaria); border-radius: 12px; background: #fbf6f1; }
+.pacote-destaque.falta-pacote { border-color: var(--cor-aviso); }
+.opcao-endereco { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--cor-borda); border-radius: 10px; cursor: pointer; }
+.opcao-endereco:has(input:checked) { border-color: var(--cor-primaria); background: #f8f1ea; }
+.opcao-endereco input { width: 18px; height: 18px; margin: 2px 0 0; flex: 0 0 auto; accent-color: var(--cor-primaria); }
+.opcao-endereco span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.opcao-endereco small { color: var(--cor-suave); font-size: .82rem; }
+.opcao-endereco small.endereco-falta { color: var(--cor-erro); }
+.outro-endereco { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 0 28px; }
+.outro-endereco[hidden] { display: none; }
+.grade-endereco { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
+.grade-endereco .campo-largo { grid-column: span 2; }
+.grade-endereco .campo { margin: 0; }
+.pergunta-cadastro { margin: 0; padding: 10px 12px; border: 1px dashed var(--cor-aviso); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.pergunta-cadastro legend { padding: 0 4px; font-weight: 600; font-size: .88rem; }
+.pergunta-cadastro .linha-check input { width: 16px; height: 16px; margin: 0 6px 0 0; accent-color: var(--cor-primaria); }
+.pergunta-cadastro.pendente { border-style: solid; background: #fff6e5; }
+.frete-empresa { display: inline-block; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 1px 6px; border-radius: 6px; background: var(--cor-borda); color: var(--cor-texto); margin-right: 4px; }
+.frete-falta { color: var(--cor-aviso); font-size: .85rem; }
+@media (max-width: 700px) {
+    .grade-endereco { grid-template-columns: 1fr 1fr; }
+    .frete-medidas { grid-template-columns: 1fr 1fr; }
+    .outro-endereco { padding-left: 0; }
+}
+
+/* Tema escuro */
+html[data-tema="escuro"] .aviso-teste { background: #1f2a3a; color: #a9c1e6; border-color: #2e3d52; }
+html[data-tema="escuro"] .aviso-producao { background: #3a2e18; color: #f0c97a; border-color: #4d3c1d; }
+html[data-tema="escuro"] .opcao-frete:has(input:checked) { background: var(--cor-destaque); }
+html[data-tema="escuro"] .select-curto,
+html[data-tema="escuro"] .frete-medidas input { background: var(--cor-superficie-2); }
+html[data-tema="escuro"] .frete-opcao.escolhida { background: var(--cor-destaque); }
+html[data-tema="escuro"] .rotulo-grupo { color: var(--cor-rotulo); }
+html[data-tema="escuro"] .ajuda-token { background: var(--cor-superficie-2); }
+html[data-tema="escuro"] .botao-whatsapp { background: #1f9e4f; color: #fff; border-color: transparent; }
+html[data-tema="escuro"] .pacote-destaque { background: var(--cor-superficie-2); }
+html[data-tema="escuro"] .opcao-endereco:has(input:checked) { background: var(--cor-destaque); }
+html[data-tema="escuro"] .pergunta-cadastro.pendente { background: #3a2e18; }
+html[data-tema="escuro"] .grade-endereco input { background: var(--cor-superficie-2); }
+.rotulo-empresa { display: block; margin-top: 6px; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--cor-suave); }
+.aviso-endereco-venda { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: #fff6e5; font-size: .85rem; border: 1px solid #f0dcb4; }
+html[data-tema="escuro"] .aviso-endereco-venda { background: #3a2e18; color: #f0c97a; border-color: #4d3c1d; }

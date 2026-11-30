@@ -156,7 +156,8 @@ function previaCancelamento(int $id): ?array
         [':a' => PARCELA_ABERTA, ':a2' => PARCELA_ABERTA, ':p' => PARCELA_PAGA, ':p2' => PARCELA_PAGA, ':v' => $id]
     ) ?? [];
 
-    $totalCent      = (int) round((float) $venda['TOTAL'] * 100);
+    // Vendas novas: a cliente pagou o frete junto, então ele entra no que foi cobrado
+    $totalCent      = (int) round(((float) $venda['TOTAL'] + (freteIncluidoNoPagamento($venda) ? (float) $venda['VALOR_FRETE'] : 0)) * 100);
     $crediarioCent  = (int) round((float) ($parc['TOTAL'] ?? 0) * 100);
     $pagasCent      = (int) round((float) ($parc['VALOR_PAGAS'] ?? 0) * 100);
     // O que a cliente já pagou = parte à vista (total - crediário) + parcelas já pagas
@@ -234,7 +235,7 @@ function cancelarVenda(int $id, array $dados): string
             throw new RuntimeException('Esta venda tem devolução ou troca registrada e não pode ser cancelada.');
         }
 
-        $venda = consultarUma('SELECT TOTAL, NUM_PECAS FROM VENDAS WHERE CODIGO_VENDA = :id', [':id' => $id]);
+        $venda = consultarUma('SELECT CODIGO_VENDA, STATUS_VENDA, TOTAL, NUM_PECAS, VALOR_FRETE FROM VENDAS WHERE CODIGO_VENDA = :id', [':id' => $id]);
 
         // 2) Peças voltam ao estoque
         foreach (itensReservados($id) as $produto => $qtd) {
@@ -261,7 +262,9 @@ function cancelarVenda(int $id, array $dados): string
         $crediarioCent = (int) round((float) consultarValor(
             'SELECT COALESCE(SUM(VALOR), 0) FROM CREDIARIO_PARCELA WHERE CODIGO_VENDA = :v', [':v' => $id]
         ) * 100);
-        $pagoCent = max(0, (int) round((float) $venda['TOTAL'] * 100) - $crediarioCent) + $pagasCent;
+        // Base = o que foi cobrado: TOTAL, ou TOTAL + frete quando a cliente pagou o frete junto (vendas novas)
+        $cobradoCent = (int) round(((float) $venda['TOTAL'] + (freteIncluidoNoPagamento($venda) ? (float) $venda['VALOR_FRETE'] : 0)) * 100);
+        $pagoCent = max(0, $cobradoCent - $crediarioCent) + $pagasCent;
 
         // 4) Crédito na loja usado na venda volta para o saldo da cliente
         $usos = consultarUma(

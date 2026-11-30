@@ -134,3 +134,8 @@ html[data-tema="escuro"] .tabela-conciliacao .linha-sugestao { background: #1c24
 html[data-tema="escuro"] .paginacao { border-top-color: var(--cor-borda); }
 html[data-tema="escuro"] .paginacao-link { background: var(--cor-superficie-2); }
 html[data-tema="escuro"] .paginacao-atual { background: var(--cor-primaria); color: #fff; }
+
+/* Janela "Deseja imprimir a nota?" (a nota em si é sempre impressa clara: CSS/nota.css) */
+html[data-tema="escuro"] .modal { box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+html[data-tema="escuro"] .modal::backdrop { background: rgba(0, 0, 0, .6); }
+html[data-tema="escuro"] .modal-icone { background: var(--cor-destaque); color: var(--cor-primaria-escura); }

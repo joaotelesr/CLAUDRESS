@@ -1,0 +1,55 @@
+/* nota.css - Cupom não fiscal (admin/nota.php) para impressora térmica de 80 mm.
+ * Sempre preto no branco: esta página não carrega o tema escuro.
+ * Na tela: barra com os botões e o cupom centralizado. Na impressão: só o cupom, sem margens.
+ */
+:root { color-scheme: light; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #e9e5e0; color: #000; }
+body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.35; }
+
+/* ---------- Barra de botões (só na tela) ---------- */
+.nota-barra { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #d9d2c9; }
+.nota-barra small { flex-basis: 100%; text-align: center; color: #6f665d; font-size: 11px; }
+.nota-botao { display: inline-flex; align-items: center; padding: 8px 16px; border: 1px solid #d9d2c9; border-radius: 8px; background: #fff; color: #2f2a26; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.nota-botao:hover { border-color: #b08968; }
+.nota-botao-primario { background: #b08968; border-color: #b08968; color: #fff; }
+.nota-botao-primario:hover { background: #967256; }
+
+/* ---------- Cupom (80 mm de bobina = 72 mm de área de impressão) ---------- */
+.cupom { width: 72mm; margin: 20px auto 40px; padding: 4mm 3mm; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .12); }
+.cupom p { margin: 0; }
+.cupom-topo { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1px; }
+.cupom-loja { font-size: 17px; letter-spacing: .08em; }
+.cupom-titulo { text-align: center; font-weight: 700; font-size: 13px; }
+.cupom-titulo-menor { font-size: 12px; }
+.cupom-aviso { text-align: center; font-size: 10.5px; font-weight: 600; }
+.cupom-carimbo { margin-top: 4px !important; padding: 3px 0; border: 2px solid #000; text-align: center; font-weight: 800; font-size: 14px; }
+.cupom-subtitulo { font-weight: 700; margin-bottom: 2px !important; }
+.cupom-divisor { margin: 6px 0; border-top: 1px dashed #000; }
+.cupom-centro { text-align: center; }
+
+.cupom-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cupom-linha > span:last-child { text-align: right; white-space: nowrap; }
+.cupom-linha > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.cupom-total { font-weight: 800; font-size: 14px; margin-top: 2px; }
+.cupom-bloco { display: flex; flex-direction: column; margin: 2px 0; overflow-wrap: anywhere; }
+
+.cupom-cabecalho-itens { font-size: 10.5px; font-weight: 700; margin-bottom: 3px; }
+.cupom-item { padding: 2px 0; }
+.cupom-item + .cupom-item { border-top: 1px dotted #999; }
+.cupom-item-nome { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.cupom-item-extra { display: block; font-size: 10.5px; }
+.cupom-obs { margin-top: 3px !important; font-size: 11px; }
+
+.cupom-assinatura { margin-top: 28px; padding-top: 2px; border-top: 1px solid #000; text-align: center; font-size: 10.5px; }
+.cupom-rodape { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+.cupom-rodape small { font-size: 10px; }
+
+/* ---------- Impressão ---------- */
+@page { margin: 0; }
+@media print {
+    html, body { background: #fff !important; }
+    .nota-barra { display: none !important; }
+    .cupom { margin: 0; box-shadow: none; padding: 2mm 3mm 6mm; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

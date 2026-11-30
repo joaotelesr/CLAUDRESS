@@ -2,9 +2,14 @@
 /**
  * venda_detalhe.php - Detalhe de uma venda: itens, pagamentos, parcelas do crediário, devoluções/trocas
  * e, se foi cancelada, os dados do cancelamento. Botão "Cancelar venda" abre a confirmação (venda_cancelar.php).
+ * Botão "Imprimir nota" abre o cupom não fiscal (nota.php). Vindo da Nova venda (?imprimir=1), pergunta se quer imprimir.
+ * Botão "Enviar pelo Melhor Envio" gera a etiqueta (Correios ou transportadora) (envio_etiqueta.php); o cartão "Envio" mostra
+ * a etiqueta, o rastreio e o botão para mandar o rastreio no WhatsApp da cliente.
  */
 require_once __DIR__ . '/../config/config.php';
 require_once RAIZ_PROJETO . '/funcoes/cancelamento_funcoes.php';
+require_once RAIZ_PROJETO . '/funcoes/notas_funcoes.php';
+require_once RAIZ_PROJETO . '/funcoes/melhorenvio_funcoes.php';
 
 $id    = (int) ($_GET['id'] ?? 0);
 $venda = buscarVenda($id);
@@ -21,9 +26,16 @@ $parcelas   = parcelasDaVenda($id);   // vazio quando a venda não é no crediá
 $realizada  = trim((string) $venda['STATUS_VENDA']) === STATUS_VENDA_FINALIZADA;
 $cancelada  = trim((string) $venda['STATUS_VENDA']) === STATUS_VENDA_CANCELADA;
 $cancelamento = $cancelada ? cancelamentoDaVenda($id) : null;   // vendas canceladas no sistema antigo não têm registro
+$enviosVenda  = enviosDaVenda($id);                              // etiquetas do Melhor Envio (a mais nova primeiro)
+$envioAtivo   = envioAtivoDaVenda($id);
+
+// Impressão da nota (cupom não fiscal). A Nova venda manda para cá com ?imprimir=1 logo depois de finalizar.
+$urlNota            = urlNota('venda', $id);
+$perguntarImpressao = !empty($_GET['imprimir']) && $realizada;
+$textoPergunta      = 'Venda #' . $id . ' finalizada. Deseja imprimir a nota?';
 
 $tituloPagina = 'Venda #' . $id;
-$cssPagina    = ['cadastros.css', 'vendas.css', 'dashboard.css', 'crediario.css'];
+$cssPagina    = ['cadastros.css', 'vendas.css', 'dashboard.css', 'crediario.css', 'envios.css'];
 
 require __DIR__ . '/includes/cabecalho.php';
 ?>
@@ -39,8 +51,13 @@ require __DIR__ . '/includes/cabecalho.php';
                 <input type="hidden" name="id" value="<?= $id ?>">
                 <button type="submit" class="botao botao-perigo">Cancelar condição</button>
             </form>
+            <a href="<?= e($urlNota . '&auto=1') ?>" class="botao botao-secundario" data-nota><?= icone('imprimir', 16) ?> Imprimir</a>
             <a href="condicoes.php" class="botao botao-secundario">Voltar às condições</a>
         <?php else: ?>
+            <a href="<?= e($urlNota . '&auto=1') ?>" class="botao botao-primario" data-nota><?= icone('imprimir', 16) ?> Imprimir nota</a>
+            <?php if ($realizada && $envioAtivo === null): ?>
+                <a href="envio_etiqueta.php?venda=<?= $id ?>" class="botao botao-secundario"><?= icone('envio', 16) ?> Enviar pelo Melhor Envio</a>
+            <?php endif; ?>
             <?php if ($realizada): ?>
                 <a href="devolucoes.php?venda=<?= $id ?>" class="botao botao-secundario"><?= icone('conciliacao', 16) ?> Devolver / trocar</a>
                 <a href="venda_cancelar.php?id=<?= $id ?>" class="botao botao-perigo">Cancelar venda</a>
@@ -112,9 +129,55 @@ require __DIR__ . '/includes/cabecalho.php';
                 <?php else: ?>
                     <div><dt>Desconto</dt><dd><?= formatarMoeda($venda['DESCONTO']) ?></dd></div>
                 <?php endif; ?>
-                <div class="total"><dt>Total</dt><dd><?= formatarMoeda($venda['TOTAL']) ?></dd></div>
+                <?php $freteVenda = (float) ($venda['VALOR_FRETE'] ?? 0); $freteJunto = freteIncluidoNoPagamento($venda); ?>
+                <?php if ($freteVenda > 0 && $freteJunto): ?>
+                    <div><dt>Frete</dt><dd><?= formatarMoeda($freteVenda) ?></dd></div>
+                    <div class="total"><dt>Total</dt><dd><?= formatarMoeda((float) $venda['TOTAL'] + $freteVenda) ?></dd></div>
+                <?php else: ?>
+                    <div class="total"><dt>Total</dt><dd><?= formatarMoeda($venda['TOTAL']) ?></dd></div>
+                    <?php if ($freteVenda > 0): ?><div><dt>Frete (à parte)</dt><dd><?= formatarMoeda($freteVenda) ?></dd></div><?php endif; ?>
+                <?php endif; ?>
             </dl>
         </section>
+
+        <?php if (!empty($enviosVenda)): ?>
+            <section class="cartao cartao-envio">
+                <div class="cartao-titulo">
+                    <h2>Envio</h2>
+                    <a href="envios.php?busca=<?= $id ?>" class="botao botao-secundario botao-pequeno">Ver em Envios</a>
+                </div>
+                <ul class="lista-recentes">
+                    <?php foreach ($enviosVenda as $en): ?>
+                        <?php
+                            $whats = linkWhatsappRastreio($en, whatsappDoCliente((int) $en['CODIGO_CLIENTE']), (string) $venda['CLIENTE_NOME']);
+                            $incompleto = in_array($en['STATUS'], [ENVIO_CARRINHO, ENVIO_PAGO], true)
+                                || ($en['STATUS'] === ENVIO_GERADO && empty($en['URL_ETIQUETA']));
+                            $voltarVenda = true;
+                        ?>
+                        <li class="item-envio">
+                            <div>
+                                <strong><?= e(nomeServicoEnvio($en['SERVICO_NOME'])) ?> <?= badgeEnvio($en['STATUS']) ?></strong>
+                                <small>
+                                    <?= formatarData($en['DATA_CRIACAO']) ?> · <?= formatarMoeda($en['PRECO']) ?>
+                                    <?= $en['PRAZO_DIAS'] ? ' · até ' . (int) $en['PRAZO_DIAS'] . ' dia(s) úteis' : '' ?>
+                                    <?= $en['AMBIENTE'] === ME_AMBIENTE_TESTE ? ' · teste' : '' ?>
+                                </small>
+                                <?php if ($en['RASTREIO']): ?>
+                                    <small>Rastreio: <a href="<?= e(urlRastreio($en['RASTREIO'])) ?>" target="_blank" rel="noopener" class="codigo-rastreio"><?= e($en['RASTREIO']) ?></a>
+                                        <?= $en['WHATSAPP_ENVIADO'] ? ' · enviado no WhatsApp ' . formatarData($en['WHATSAPP_ENVIADO']) : '' ?></small>
+                                <?php endif; ?>
+                                <?php if ($en['ULTIMO_ERRO']): ?>
+                                    <small class="erro-envio"><?= e($en['ULTIMO_ERRO']) ?></small>
+                                <?php endif; ?>
+                                <?php if (in_array($en['STATUS'], ENVIOS_ATIVOS, true)): ?>
+                                    <?php require __DIR__ . '/includes/envio_acoes.php'; ?>
+                                <?php endif; ?>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
+        <?php endif; ?>
 
         <?php if (!empty($parcelas)): ?>
             <section class="cartao">
@@ -134,6 +197,7 @@ require __DIR__ . '/includes/cabecalho.php';
                                     venc. <?= formatarData($p['VENCIMENTO']) ?> ·
                                     <?php if ($p['STATUS'] === PARCELA_PAGA): ?>
                                         paga em <?= formatarData($p['DATA_PAGAMENTO']) ?> (<?= e($p['FORMA_RECEBIMENTO']) ?>)
+                                        · <a href="crediario_baixa.php?id=<?= (int) $p['ID'] ?>">comprovante</a>
                                     <?php elseif ($p['STATUS'] === PARCELA_ABATIDA): ?>
                                         abatida por devolução
                                     <?php elseif ($p['STATUS'] === PARCELA_CANCELADA): ?>
@@ -202,4 +266,5 @@ require __DIR__ . '/includes/cabecalho.php';
     </aside>
 </div>
 
+<?php require __DIR__ . '/includes/impressao_nota.php'; ?>
 <?php require __DIR__ . '/includes/rodape.php'; ?>

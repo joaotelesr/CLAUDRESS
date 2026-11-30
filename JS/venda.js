@@ -87,6 +87,8 @@
         var rem = $('remover-cliente');
         if (rem) { rem.addEventListener('click', function (e) { e.preventDefault(); escolherCliente(null); }); }
         mostrarCredito(c && typeof c.credito === 'number' ? cent(c.credito) : null);
+        // Avisa o cálculo de frete (frete_venda.js) que a cliente mudou
+        document.dispatchEvent(new CustomEvent('cliente-escolhida', { detail: c || null }));
         if (c) {
             // Confere o saldo atualizado no servidor
             var pedido = c.id;
@@ -258,9 +260,11 @@
         var credPedido = campoCred && $('cliente-id').value !== '' ? cent(decimal(campoCred.value)) : 0;
         var credMax = Math.min(saldoCredito, Math.max(0, sub - desc));   // não passa do saldo nem do valor da venda
         var credito = Math.max(0, Math.min(credPedido, credMax));
-        var total = Math.max(0, sub - desc - credito);
+        var campoFrete = $('frete');
+        var frete = campoFrete ? Math.max(0, cent(decimal(campoFrete.value))) : 0;
+        var total = Math.max(0, sub - desc - credito) + frete;   // Total a pagar: produtos + frete
         var pago = pagamentos.reduce(function (s, p) { return s + cent(p.valor); }, 0);
-        return { sub: sub, desc: desc, credito: credito, credPedido: credPedido, credMax: credMax, total: total, pago: pago };
+        return { sub: sub, desc: desc, credito: credito, credPedido: credPedido, credMax: credMax, frete: frete, total: total, pago: pago };
     }
 
     function resumo() {
@@ -292,6 +296,7 @@
             avisoCred.hidden = !credExcede;
             avisoCred.textContent = credExcede ? 'Máximo que pode usar agora: ' + moeda(t.credMax / 100) + '.' : '';
         }
+        if ($('linha-frete')) { $('linha-frete').hidden = t.frete === 0; $('r-frete').textContent = moeda(t.frete / 100); }
         $('r-total').textContent = moeda(t.total / 100);
         $('r-pago').textContent = moeda(t.pago / 100);
         var dif = t.total - t.pago;
@@ -319,6 +324,7 @@
 
     // ---------- Início ----------
     $('desconto').addEventListener('input', resumo);
+    if ($('frete')) { $('frete').addEventListener('input', resumo); }
     $('vendedor_id').addEventListener('change', resumo);
     if ($('credito_usar')) {
         $('credito_usar').addEventListener('input', resumo);

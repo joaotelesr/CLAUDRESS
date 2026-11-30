@@ -4,7 +4,9 @@
  * Regras do módulo de vendas, usando VENDAS, ITENS_VENDA e FORMA_PAGAMENTO_VENDA do banco da loja.
  *
  * Convenções do sistema atual que seguimos ao gravar:
- *   - TOTAL = VALOR (soma dos itens) - DESCONTO. O frete é informado à parte e não entra no TOTAL.
+ *   - TOTAL = VALOR (soma dos itens) - DESCONTO. O frete fica em VALOR_FRETE e não entra no TOTAL (os relatórios
+ *     continuam somando só os produtos), mas desde 30/11/2026 a cliente paga o frete junto: os pagamentos somam
+ *     TOTAL + VALOR_FRETE ("Total a pagar"). Vendas antigas tinham o frete à parte (ver freteIncluidoNoPagamento).
  *   - Só vendas com STATUS_VENDA = 'Finalizado' entram nos totais (as canceladas ficam fora).
  *   - HORA no formato "HH:MM:SS:cc" (centésimos no final).
  *   - Cada pagamento é uma linha em FORMA_PAGAMENTO_VENDA; o estoque do produto é baixado na venda.
@@ -209,6 +211,25 @@ function itensDaVenda(int $id): array
           ORDER BY i.CODIGO_ITEM_VENDA',
         [':id' => $id]
     );
+}
+
+/**
+ * O frete desta venda foi pago junto com os produtos? Sim nas vendas novas (pagamentos = TOTAL + frete) e nas
+ * condições em aberto; nas vendas antigas o frete era combinado à parte e os pagamentos somam só o TOTAL.
+ */
+function freteIncluidoNoPagamento(array $venda): bool
+{
+    $frete = (float) ($venda['VALOR_FRETE'] ?? 0);
+    if ($frete <= 0) {
+        return false;
+    }
+    if (trim((string) ($venda['STATUS_VENDA'] ?? '')) === STATUS_CONDICAO) {
+        return true;
+    }
+    $soma = (float) consultarValor(
+        'SELECT COALESCE(SUM(VALOR), 0) FROM FORMA_PAGAMENTO_VENDA WHERE CODIGO_VENDA = :id', [':id' => (int) $venda['CODIGO_VENDA']]
+    );
+    return $soma >= (float) $venda['TOTAL'] + $frete - 0.005;
 }
 
 function pagamentosDaVenda(int $id): array
@@ -522,7 +543,8 @@ function prepararNovaVenda(array $post): array
                      . formatarMoeda($maxVendaCent / 100) . '). O que sobrar continua no saldo da cliente.';
         }
     }
-    $totalCent = $subtotalCent - $descontoCent - $creditoCent;   // o que a cliente ainda paga
+    $totalCent = $subtotalCent - $descontoCent - $creditoCent;   // TOTAL gravado (só produtos)
+    $pagarCent = $totalCent + max(0, $freteCent);                // o que a cliente paga: produtos + frete
 
     // ----- Pagamentos -----
     $formas      = formasNovaVenda();
@@ -537,7 +559,7 @@ function prepararNovaVenda(array $post): array
     $somaCent    = 0;
 
     // Condição não tem pagamento; venda que o crédito da loja cobre inteira também não: o que vier nos campos é ignorado
-    $semPagamento = $ehCondicao || ($creditoCent > 0 && $totalCent === 0 && !empty($itens));
+    $semPagamento = $ehCondicao || ($creditoCent > 0 && $pagarCent === 0 && !empty($itens));
     if ($semPagamento) {
         $formaIds = [];
     }
@@ -616,9 +638,9 @@ function prepararNovaVenda(array $post): array
         // sem pagamento
     } elseif (empty($formaIds)) {
         $erros[] = 'Informe a forma de pagamento.';
-    } elseif ($somaCent !== $totalCent && empty(array_filter($erros, fn($e) => str_contains($e, 'pagamento')))) {
-        $erros[] = 'A soma dos pagamentos (' . formatarMoeda($somaCent / 100) . ') precisa ser igual ao total da venda ('
-                 . formatarMoeda($totalCent / 100) . ').';
+    } elseif ($somaCent !== $pagarCent && empty(array_filter($erros, fn($e) => str_contains($e, 'pagamento')))) {
+        $erros[] = 'A soma dos pagamentos (' . formatarMoeda($somaCent / 100) . ') precisa ser igual ao total a pagar ('
+                 . formatarMoeda($pagarCent / 100) . ($freteCent > 0 ? ', já com o frete' : '') . ').';
     }
 
     return [
