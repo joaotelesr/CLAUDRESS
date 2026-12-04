@@ -232,6 +232,57 @@ function freteIncluidoNoPagamento(array $venda): bool
     return $soma >= (float) $venda['TOTAL'] + $frete - 0.005;
 }
 
+/**
+ * Fretes cobrados nas compras anteriores da cliente (referência para digitar o frete na Nova venda).
+ * Só vendas finalizadas com frete. Devolve as mais recentes primeiro, com o valor da compra (TOTAL, sem o frete),
+ * e um resumo de todas: quantas compras com frete, último frete e média.
+ */
+function fretesAnterioresCliente(int $clienteId, int $limite = 10): array
+{
+    $vazio = ['itens' => [], 'qtd' => 0, 'media' => 0.0, 'menor' => 0.0, 'maior' => 0.0, 'compras' => 0];
+    if ($clienteId <= 0) {
+        return $vazio;
+    }
+    $params = [':cliente' => $clienteId, ':status' => STATUS_VENDA_FINALIZADA];
+    $resumo = consultarUma(
+        'SELECT COUNT(*) AS COMPRAS,
+                COALESCE(SUM(CASE WHEN VALOR_FRETE > 0 THEN 1 ELSE 0 END), 0) AS QTD,
+                COALESCE(AVG(CASE WHEN VALOR_FRETE > 0 THEN VALOR_FRETE END), 0) AS MEDIA,
+                COALESCE(MIN(CASE WHEN VALOR_FRETE > 0 THEN VALOR_FRETE END), 0) AS MENOR,
+                COALESCE(MAX(VALOR_FRETE), 0) AS MAIOR
+           FROM VENDAS
+          WHERE CODIGO_CLIENTE = :cliente AND STATUS_VENDA = :status',
+        $params
+    ) ?? [];
+    $params[':limite'] = max(1, min(50, $limite));
+    $linhas = consultar(
+        'SELECT CODIGO_VENDA, DATA, TOTAL, NUM_PECAS, VALOR_FRETE
+           FROM VENDAS
+          WHERE CODIGO_CLIENTE = :cliente AND STATUS_VENDA = :status AND VALOR_FRETE > 0
+          ORDER BY DATA DESC, CODIGO_VENDA DESC
+          LIMIT :limite',
+        $params
+    );
+    $itens = [];
+    foreach ($linhas as $l) {
+        $itens[] = [
+            'venda'  => (int) $l['CODIGO_VENDA'],
+            'data'   => (string) $l['DATA'],
+            'compra' => (float) $l['TOTAL'],
+            'pecas'  => (int) round((float) $l['NUM_PECAS']),
+            'frete'  => (float) $l['VALOR_FRETE'],
+        ];
+    }
+    return [
+        'itens'   => $itens,
+        'qtd'     => (int) ($resumo['QTD'] ?? 0),
+        'media'   => round((float) ($resumo['MEDIA'] ?? 0), 2),
+        'menor'   => (float) ($resumo['MENOR'] ?? 0),
+        'maior'   => (float) ($resumo['MAIOR'] ?? 0),
+        'compras' => (int) ($resumo['COMPRAS'] ?? 0),
+    ];
+}
+
 function pagamentosDaVenda(int $id): array
 {
     return consultar(
@@ -572,6 +623,10 @@ function prepararNovaVenda(array $post): array
             'parcelas' => (int) ($qtdParcelas[$i] ?? 0), 'vencimento' => dataValida($vencimentos[$i] ?? ''),
         ];
 
+        if ($fid === 0) {
+            $erros[] = 'Escolha a forma de pagamento para finalizar a venda.';
+            continue;
+        }
         if (!isset($formas[$fid])) {
             $erros[] = 'Forma de pagamento inválida.';
             continue;

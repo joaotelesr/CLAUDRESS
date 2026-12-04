@@ -1217,6 +1217,9 @@ function linkWhatsappRastreio(array $envio, string $telefone, string $nome): str
            . 'Código de rastreio: ' . $codigo . "\n"
            . 'Acompanhe aqui: ' . urlRastreio($codigo) . "\n"
            . 'Qualquer dúvida estamos à disposição!';
+    if (function_exists('moldurarMensagem')) {
+        $texto = moldurarMensagem($texto);   // "Paz" no começo e "Deus abençoe" no fim, como as outras mensagens
+    }
     return 'https://wa.me/' . $numero . '?text=' . rawurlencode($texto);
 }
 

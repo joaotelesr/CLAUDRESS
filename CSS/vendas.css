@@ -80,6 +80,19 @@ html[data-tema="escuro"] .bloco-credito { background: var(--cor-superficie-2); }
 html[data-tema="escuro"] .bloco-credito.tem-credito { background: rgba(47, 125, 79, .18); border-color: rgba(47, 125, 79, .45); }
 html[data-tema="escuro"] .bloco-credito.tem-credito .credito-saldo strong { color: #7fd19d; }
 
+/* Nova venda: fretes cobrados nas compras anteriores da cliente (abaixo do campo Frete) */
+.fretes-anteriores { margin: 12px 0 4px; padding: 12px; border-radius: 10px; background: #faf7f3; border: 1px solid var(--cor-borda); font-size: .86rem; }
+.fretes-anteriores[hidden], .fretes-lista[hidden], #fretes-ver[hidden] { display: none; }
+.fretes-resumo { line-height: 1.5; }
+.fretes-anteriores #fretes-ver { margin-top: 8px; }
+.fretes-lista { margin-top: 10px; max-height: 300px; overflow-y: auto; }
+.tabela-fretes { width: 100%; font-size: .84rem; }
+.tabela-fretes th, .tabela-fretes td { padding: 6px 6px; white-space: nowrap; }
+.tabela-fretes td small { display: block; color: var(--cor-suave); font-size: .74rem; }
+.tabela-fretes .botao-pequeno { padding: 2px 8px; }
+.fretes-lista > small { display: block; margin-top: 6px; }
+html[data-tema="escuro"] .fretes-anteriores { background: var(--cor-superficie-2); }
+
 /* Cancelamento de venda (histórico, detalhe e tela de confirmação) */
 .linha-cancelada td { color: var(--cor-suave); }
 .linha-cancelada .valor-cancelado { text-decoration: line-through; color: var(--cor-suave); }
@@ -163,3 +176,6 @@ html[data-tema="escuro"] .botao-perigo-cheio { color: #1e1915; }
 body.com-janela { overflow: hidden; }
 @media (max-width: 520px) { .janela-fundo { padding: 0; } .janela { border-radius: 0; height: 100%; } }
 @media (min-width: 521px) { .busca-pecas-resultados { overflow-x: hidden; } }
+
+/* Nova venda: forma de pagamento ainda não escolhida (obrigatória só para finalizar) */
+.linha-pagamento .p-forma-vazia { border-color: var(--cor-aviso); color: var(--cor-suave); }

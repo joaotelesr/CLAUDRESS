@@ -1,0 +1,11 @@
+/* condicao_editar.css - Tela "Editar condição" (adicionar peças numa condição já criada) */
+.busca-pecas-campos.busca-pecas-campos-2 { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.selo-nova { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; font-size: .72rem; font-weight: 600; color: var(--cor-sucesso, #2f7d4f); background: rgba(47, 125, 79, .12); }
+.selo-mudou { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; font-size: .72rem; font-weight: 600; color: #8a5a12; background: rgba(214, 158, 46, .16); }
+.linha-tirada td { color: var(--cor-suave, #8a8178); }
+.linha-tirada .celula-nome strong { text-decoration: line-through; }
+.resumo-mudancas { margin-top: 10px; font-size: .84rem; line-height: 1.45; }
+.resumo-mudancas:empty { display: none; }
+@media (max-width: 640px) { .busca-pecas-campos.busca-pecas-campos-2 { grid-template-columns: 1fr; } }
+#itens .celula-nome small { display: block; }
+#itens td:nth-child(2), #itens td.subtotal { white-space: nowrap; }

@@ -6,7 +6,26 @@
  * mexer no texto se quiser e abrir o WhatsApp da cliente com tudo escrito.
  * Para mudar os textos prontos, edite as funções modelos...() abaixo.
  * Nos textos, {nome} vira o primeiro nome da cliente e {loja} vira o nome da loja.
+ * Toda mensagem começa com "Paz" e termina com "Deus abençoe" (moldurarMensagem(), pedido do Teles em 2026-12-04).
  */
+
+const MENSAGEM_ABERTURA = 'Paz';
+const MENSAGEM_FECHO    = 'Deus abençoe! 🙏';
+
+/** "Olá, Maria! ..." → "Paz, Maria! ..." e acrescenta o "Deus abençoe" no fim. Usado em todas as mensagens prontas. */
+function moldurarMensagem(string $texto): string
+{
+    $texto = rtrim($texto);
+    if (str_starts_with($texto, 'Olá')) {
+        $texto = MENSAGEM_ABERTURA . substr($texto, strlen('Olá'));
+    } elseif (!str_starts_with($texto, MENSAGEM_ABERTURA)) {
+        $texto = MENSAGEM_ABERTURA . '! ' . $texto;
+    }
+    if (!str_ends_with($texto, MENSAGEM_FECHO)) {
+        $texto .= "\n\n" . MENSAGEM_FECHO;
+    }
+    return $texto;
+}
 
 /** Número para o link do WhatsApp: só dígitos e com o 55 do Brasil (vazio se não parecer um celular). */
 function numeroWhatsapp(?string $telefone): string
@@ -32,7 +51,7 @@ function preencherMensagem(string $texto, string $nome): string
     if ($primeiro === '') {
         $texto = str_replace([', {nome}', ' {nome}'], '', $texto);
     }
-    return strtr($texto, ['{nome}' => $primeiro, '{loja}' => NOME_LOJA]);
+    return moldurarMensagem(strtr($texto, ['{nome}' => $primeiro, '{loja}' => NOME_LOJA]));
 }
 
 /** Mensagens que servem para qualquer cliente (aparecem no fim da lista em todas as telas). */
@@ -49,7 +68,9 @@ function modelosAniversario(): array
 {
     return [
         'Parabéns' => "Olá, {nome}! 🎉 Toda a equipe da {loja} deseja um feliz aniversário! "
-                    . "Que seu dia seja lindo e cheio de alegrias. Passa aqui na loja para a gente comemorar com você! 💕",
+                    . "Que seu dia seja lindo e cheio de alegrias 💕\n\n"
+                    . "Você já faz parte do nosso grupo VIP? Se ainda não, é só me avisar que eu te coloco!\n"
+                    . "E continue acompanhando a gente no Instagram: somos uma loja só on-line e é lá que mostramos todas as novidades.",
     ] + modelosGerais();
 }
 

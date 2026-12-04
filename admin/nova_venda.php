@@ -8,6 +8,8 @@
  * nova_venda.php?cliente=ID abre a tela já com a cliente escolhida.
  * Crédito na loja: quando a cliente tem saldo, aparece "Pagar com crédito da loja" no quadro de pagamento.
  * Forma "Crediário": escolhe nº de parcelas e 1º vencimento; as parcelas aparecem em crediario.php para dar baixa.
+ * Abaixo do campo Frete: fretes cobrados nas compras anteriores da cliente, com o valor de cada compra
+ * (buscar.php?tipo=fretes), para servir de referência ao digitar o frete. "Usar" põe o valor no campo.
  * Quadro "Entrega" ("Enviar para a cliente"): endereço do cadastro ou outro endereço (pergunta se atualiza o cadastro),
  * peso e medidas do pacote, e o frete calculado no Melhor Envio (Correios e transportadoras, frete_cotar.php) vai para
  * o campo Frete. Serviço, pacote e endereço ficam guardados para a tela da etiqueta (envio_etiqueta.php).
@@ -349,6 +351,19 @@ require __DIR__ . '/includes/cabecalho.php';
                         <input type="text" id="frete" name="frete" inputmode="decimal" value="<?= $estado['frete'] > 0 ? e(number_format($estado['frete'], 2, ',', '')) : '' ?>" placeholder="0,00">
                         <small class="texto-suave" id="frete-escolhido"></small>
                     </div>
+                </div>
+
+                <!-- Fretes cobrados nas compras anteriores da cliente (aparece quando a cliente é escolhida) -->
+                <div class="fretes-anteriores" id="fretes-anteriores" hidden>
+                    <p class="fretes-resumo" id="fretes-resumo"></p>
+                    <div class="fretes-lista" id="fretes-lista" hidden>
+                        <table class="tabela tabela-fretes">
+                            <thead><tr><th>Data</th><th class="texto-direita">Compra</th><th class="texto-direita">Frete</th><th></th></tr></thead>
+                            <tbody id="fretes-linhas"></tbody>
+                        </table>
+                        <small class="texto-suave" id="fretes-rodape"></small>
+                    </div>
+                    <button type="button" class="botao botao-secundario botao-pequeno" id="fretes-ver" hidden>Ver fretes anteriores</button>
                 </div>
 
                 <!-- Crédito na loja da cliente (aparece quando a cliente é escolhida) -->

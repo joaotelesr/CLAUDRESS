@@ -1,7 +1,8 @@
 <?php
 /**
  * condicoes.php - Clientes em condição: peças separadas que ainda não foram pagas.
- * Ações: finalizar (abre a nova venda preenchida para receber o pagamento) ou cancelar (peças voltam ao estoque).
+ * Ações: finalizar (abre a nova venda preenchida para receber o pagamento), editar peças (condicao_editar.php: adicionar
+ * outras peças, mudar quantidades, desconto e frete) ou cancelar (peças voltam ao estoque).
  */
 require_once __DIR__ . '/../config/config.php';
 require_once RAIZ_PROJETO . '/funcoes/vendas_funcoes.php';
@@ -94,6 +95,7 @@ require __DIR__ . '/includes/cabecalho.php';
                                 <div class="acoes-condicao">
                                     <?= botaoMensagem($c['TELEFONE'], $c['CLIENTE_NOME'], modelosCondicao($c['PECAS'], (float) $c['TOTAL'], (string) $c['INICIO']), true, 'Lembrar') ?>
                                     <a href="nova_venda.php?condicao=<?= (int) $c['CODIGO_VENDA'] ?>" class="botao botao-primario botao-pequeno">Finalizar venda</a>
+                                    <a href="condicao_editar.php?id=<?= (int) $c['CODIGO_VENDA'] ?>" class="botao botao-secundario botao-pequeno" title="Adicionar outras peças, mudar quantidades, tirar peças, desconto e frete">Editar peças</a>
                                     <a href="venda_detalhe.php?id=<?= (int) $c['CODIGO_VENDA'] ?>" class="botao botao-secundario botao-pequeno">Detalhes</a>
                                     <form method="post" class="form-inline"
                                           data-confirmar="Cancelar a condição #<?= (int) $c['CODIGO_VENDA'] ?> de &quot;<?= e($nome) ?>&quot;? As peças voltam ao estoque.">

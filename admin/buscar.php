@@ -2,6 +2,7 @@
 /**
  * buscar.php - JSON para o autocomplete da nova venda: ?tipo=produto|cliente&q=texto
  * ?tipo=credito&id=CLIENTE devolve o saldo de crédito na loja da cliente: {"id": 1, "credito": 45.5}
+ * ?tipo=fretes&id=CLIENTE devolve os fretes das compras anteriores da cliente (ver fretesAnterioresCliente)
  * (produto: procura no nome, referência, código e nome do fornecedor)
  * ?tipo=pecas&nome=&codigo=&fornecedor=&fornecedor_nome=&estoque=com|sem&pagina=1 é a busca da Nova venda com campos separados
  *   (todos opcionais; sem "estoque" vêm também as peças sem estoque). Devolve {"itens": [...], "total": N, "mais": bool}
@@ -17,6 +18,19 @@ header('Content-Type: application/json; charset=utf-8');
 if (($_GET['tipo'] ?? '') === 'credito') {
     $id = (int) ($_GET['id'] ?? 0);
     echo json_encode(['id' => $id, 'credito' => saldoCredito($id)], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// Fretes cobrados nas compras anteriores da cliente (referência na Nova venda)
+if (($_GET['tipo'] ?? '') === 'fretes') {
+    require_once RAIZ_PROJETO . '/funcoes/vendas_funcoes.php';
+    $id = (int) ($_GET['id'] ?? 0);
+    if (!function_exists('fretesAnterioresCliente')) {
+        http_response_code(500);
+        echo json_encode(['erro' => 'O arquivo funcoes/vendas_funcoes.php do servidor está desatualizado. Envie a versão nova.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    echo json_encode(['id' => $id] + fretesAnterioresCliente($id, 10), JSON_UNESCAPED_UNICODE);
     exit;
 }
 

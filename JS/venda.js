@@ -4,6 +4,8 @@
  * Crediário: a linha de pagamento ganha "nº de parcelas" e "1º vencimento", com a prévia das parcelas.
  * Busca de peças: campos Nome, Código, Fornecedor e Estoque (buscar.php?tipo=pecas), resultados enquanto digita.
  * Crédito na loja: ao escolher a cliente, busca o saldo (buscar.php?tipo=credito) e mostra "Pagar com crédito da loja".
+ * Forma de pagamento começa em "Selecione a forma...": Condição não precisa; para finalizar é obrigatório escolher.
+ * Fretes anteriores: ao escolher a cliente, busca os fretes das compras dela (buscar.php?tipo=fretes) e mostra abaixo do Frete.
  */
 (function () {
     'use strict';
@@ -322,6 +324,7 @@
         var rotulo = $('cliente-escolhido');
         if (rotulo) { rotulo.textContent = ''; }
         mostrarCredito(c && typeof c.credito === 'number' ? cent(c.credito) : null);
+        mostrarFretesAnteriores(c ? c.id : null);
         // Avisa o cálculo de frete (frete_venda.js) que a cliente mudou
         document.dispatchEvent(new CustomEvent('cliente-escolhida', { detail: c || null }));
         if (c) {
@@ -356,6 +359,74 @@
             $('credito_usar').value = '';
         }
         resumo();
+    }
+
+    // ---------- Fretes anteriores da cliente ----------
+    // Referência para digitar o frete: data, valor da compra e frete cobrado nas compras anteriores
+    function dataCurta(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0].slice(2) : ''; }
+    function mostrarFretesAnteriores(clienteId) {
+        var bloco = $('fretes-anteriores');
+        if (!bloco) { return; }
+        var resumoEl = $('fretes-resumo'), listaEl = $('fretes-lista'), corpo = $('fretes-linhas'), ver = $('fretes-ver');
+        corpo.innerHTML = '';
+        listaEl.hidden = true;
+        ver.hidden = true;
+        bloco.hidden = !clienteId;
+        if (!clienteId) { return; }
+        resumoEl.textContent = 'Conferindo os fretes anteriores da cliente...';
+        var pedido = String(clienteId);
+        fetch('buscar.php?tipo=fretes&id=' + encodeURIComponent(clienteId), { headers: { 'Accept': 'application/json' } })
+            .then(function (r) {
+                return r.text().then(function (t) {
+                    try { return JSON.parse(t); } catch (e) { throw new Error('o servidor respondeu ' + r.status + (t ? ': ' + t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) : '')); }
+                });
+            })
+            .then(function (d) {
+                if ($('cliente-id').value !== pedido) { return; }   // a cliente mudou enquanto buscava
+                if (!d || !Array.isArray(d.itens)) { throw new Error(d && d.erro ? d.erro : 'resposta inválida'); }
+                if (!d.itens.length) {
+                    resumoEl.textContent = d.compras > 0
+                        ? 'Nenhuma das ' + d.compras + ' compra(s) anteriores desta cliente teve frete.'
+                        : 'Esta cliente ainda não tem compras anteriores.';
+                    return;
+                }
+                var ult = d.itens[0];
+                resumoEl.innerHTML = 'Último frete: <strong>' + moeda(ult.frete) + '</strong> em ' + dataCurta(ult.data)
+                    + ' (compra de ' + moeda(ult.compra) + ')'
+                    + (d.qtd > 1 ? '<br>Média: <strong>' + moeda(d.media) + '</strong> em ' + d.qtd + ' compras com frete'
+                        + (d.menor !== d.maior ? ' (de ' + moeda(d.menor) + ' a ' + moeda(d.maior) + ')' : '') : '');
+                d.itens.forEach(function (f) {
+                    var tr = document.createElement('tr');
+                    tr.innerHTML = '<td><a href="venda_detalhe.php?id=' + f.venda + '" target="_blank" rel="noopener" title="Abrir a venda #' + f.venda + '">' + dataCurta(f.data) + '</a></td>'
+                        + '<td class="texto-direita">' + moeda(f.compra) + '<small>' + f.pecas + (f.pecas === 1 ? ' peça' : ' peças') + '</small></td>'
+                        + '<td class="texto-direita"><strong>' + moeda(f.frete) + '</strong></td>'
+                        + '<td><button type="button" class="botao botao-secundario botao-pequeno" title="Pôr este valor no campo Frete">Usar</button></td>';
+                    tr.querySelector('button').addEventListener('click', function () {
+                        var campo = $('frete');
+                        if (!campo) { return; }
+                        campo.value = f.frete.toFixed(2).replace('.', ',');
+                        campo.dispatchEvent(new Event('input', { bubbles: true }));
+                    });
+                    corpo.appendChild(tr);
+                });
+                $('fretes-rodape').textContent = d.qtd > d.itens.length
+                    ? 'Mostrando as ' + d.itens.length + ' mais recentes de ' + d.qtd + '. Clique na data para abrir a venda.'
+                    : 'Clique na data para abrir a venda.';
+                ver.textContent = 'Ver fretes anteriores (' + d.qtd + ')';
+                ver.hidden = false;
+            })
+            .catch(function (erro) {
+                if ($('cliente-id').value === pedido) {
+                    resumoEl.textContent = 'Não foi possível buscar os fretes anteriores' + (erro && erro.message ? ' (' + erro.message + ')' : '') + '.';
+                }
+            });
+    }
+    if ($('fretes-ver')) {
+        $('fretes-ver').addEventListener('click', function () {
+            var lista = $('fretes-lista');
+            lista.hidden = !lista.hidden;
+            this.textContent = (lista.hidden ? 'Ver' : 'Esconder') + ' fretes anteriores' + this.textContent.replace(/^.*fretes anteriores/, '');
+        });
     }
 
     $('cliente-busca').addEventListener('input', function () {
@@ -427,11 +498,11 @@
         var area = $('pagamentos');
         area.innerHTML = '';
         pagamentos.forEach(function (p, idx) {
-            var forma = formaPorId(p.forma_id) || formas[0];
+            var forma = formaPorId(p.forma_id);   // sem forma escolhida: "Selecione a forma..."
             var div = document.createElement('div');
             div.className = 'linha-pagamento';
 
-            var opcoes = formas.map(function (f) {
+            var opcoes = '<option value="0"' + (forma ? '' : ' selected') + '>Selecione a forma...</option>' + formas.map(function (f) {
                 return '<option value="' + f.id + '"' + (f.id === p.forma_id ? ' selected' : '') + '>' + escapar(f.rotulo) + '</option>';
             }).join('');
             var bandeiras = '';
@@ -462,7 +533,7 @@
             }
 
             div.innerHTML =
-                '<select name="forma_id[]" class="p-forma">' + opcoes + '</select>' + bandeiras +
+                '<select name="forma_id[]" class="p-forma' + (forma ? '' : ' p-forma-vazia') + '">' + opcoes + '</select>' + bandeiras +
                 '<input type="text" name="valor_pagto[]" class="p-valor" inputmode="decimal" placeholder="0,00" value="' +
                 (p.valor > 0 ? p.valor.toFixed(2).replace('.', ',') : '') + '">' + crediario +
                 (pagamentos.length > 1 ? '<button type="button" class="botao botao-perigo botao-pequeno" title="Remover">&times;</button>' : '');
@@ -473,6 +544,7 @@
                 var f = formaPorId(p.forma_id);
                 p.bandeira_id = f && f.bandeiras.length ? f.bandeiras[0].id : 0;
                 desenharPagamentos();
+                resumo();   // libera o Finalizar quando a forma foi escolhida
             });
             var selParc = div.querySelector('.p-parcelas');
             if (selParc) { selParc.addEventListener('change', function (e) { p.parcelas = Number(e.target.value); resumo(); }); }
@@ -518,8 +590,10 @@
         // Prévia das parcelas do crediário
         var linhasPagto = document.querySelectorAll('#pagamentos .linha-pagamento');
         var qtdCrediario = 0;
+        var semForma = 0;   // linhas de pagamento ainda sem forma escolhida (obrigatória só para finalizar)
         pagamentos.forEach(function (p, idx) {
             var f = formaPorId(p.forma_id);
+            if (!f) { semForma++; }
             var previa = linhasPagto[idx] ? linhasPagto[idx].querySelector('.crediario-previa') : null;
             if (f && f.crediario) { qtdCrediario++; }
             if (previa) { previa.innerHTML = previaParcelas(p); }
@@ -548,8 +622,9 @@
         // Crédito da loja que cobre a venda inteira: fecha com total zero (sem pagamento)
         var creditoCobre = t.credito > 0 && t.total === 0 && t.desc <= t.sub;
         $('finalizar').disabled = !(temCliente && temVendedor && itens.length > 0 && qtdCrediario <= 1 && !credExcede &&
-            (creditoCobre || (pagamentos.length > 0 && dif === 0 && t.total > 0)));
+            (creditoCobre || (pagamentos.length > 0 && semForma === 0 && dif === 0 && t.total > 0)));
         if (qtdCrediario > 1) { el.textContent = 'Use o crediário em uma linha só'; el.className = 'alerta-texto'; }
+        if (semForma > 0 && !creditoCobre && dif === 0) { el.textContent = 'Escolha a forma de pagamento'; el.className = 'alerta-texto'; }
         if (creditoCobre) { el.textContent = moeda(0); el.className = 'ok'; }
         if (credExcede) { el.textContent = 'Diminua o crédito usado'; el.className = 'alerta-texto'; }
         if ($('condicao')) { $('condicao').disabled = !(temCliente && temVendedor && itens.length > 0); }
@@ -588,9 +663,8 @@
     $('add-pagamento').addEventListener('click', function () {
         if (!formas.length) { return; }
         var t = totais();
-        var f = formas[0];
         pagamentos.forEach(function (p) { p.auto = false; });
-        pagamentos.push({ forma_id: f.id, valor: Math.max(0, (t.total - t.pago) / 100), bandeira_id: f.bandeiras.length ? f.bandeiras[0].id : 0, auto: false });
+        pagamentos.push({ forma_id: 0, valor: Math.max(0, (t.total - t.pago) / 100), bandeira_id: 0, auto: false });   // forma a escolher
         desenhar();
     });
 
@@ -601,7 +675,7 @@
     });
     if (estado.cliente) { escolherCliente(estado.cliente); }
     if (!pagamentos.length && formas.length) {
-        pagamentos.push({ forma_id: formas[0].id, valor: 0, bandeira_id: formas[0].bandeiras.length ? formas[0].bandeiras[0].id : 0, auto: true });
+        pagamentos.push({ forma_id: 0, valor: 0, bandeira_id: 0, auto: true });   // começa sem forma: condição não precisa, finalizar exige
     }
     desenhar();
 })();
