@@ -60,7 +60,7 @@
 
     function atualizarLink() {
         var texto = encodeURIComponent(el('msg-texto').value);
-        el('msg-abrir').href = 'https://wa.me/' + (dados.numero || '') + '?text=' + texto;
+        el('msg-abrir').href = 'https://api.whatsapp.com/send?' + (dados.numero ? 'phone=' + dados.numero + '&' : '') + 'text=' + texto;
     }
 
     function abrir(botao) {

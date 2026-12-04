@@ -10,12 +10,14 @@
  */
 
 const MENSAGEM_ABERTURA = 'Paz';
-const MENSAGEM_FECHO    = 'Deus abençoe! 🙏';
+const MENSAGEM_FECHO    = 'Deus abençoe!';
 
 /** "Olá, Maria! ..." → "Paz, Maria! ..." e acrescenta o "Deus abençoe" no fim. Usado em todas as mensagens prontas. */
 function moldurarMensagem(string $texto): string
 {
-    $texto = rtrim($texto);
+    // Sem emojis: no WhatsApp eles chegavam como losango com "?" (pedido do Teles em 2026-12-04)
+    $texto = preg_replace('/[\x{1F000}-\x{1FFFF}\x{2600}-\x{27BF}\x{FE0F}\x{200D}]/u', '', $texto);
+    $texto = preg_replace('/ +([.!?,\n])/', '$1', rtrim($texto));
     if (str_starts_with($texto, 'Olá')) {
         $texto = MENSAGEM_ABERTURA . substr($texto, strlen('Olá'));
     } elseif (!str_starts_with($texto, MENSAGEM_ABERTURA)) {
@@ -58,8 +60,8 @@ function preencherMensagem(string $texto, string $nome): string
 function modelosGerais(): array
 {
     return [
-        'Novidades na loja'  => "Olá, {nome}! Aqui é da {loja} 💕\nChegaram peças novas que são a sua cara! Quer que eu te mande umas fotos?",
-        'Agradecimento'      => "Olá, {nome}! Aqui é da {loja}. Obrigada pela preferência! Qualquer coisa que precisar, é só chamar 💕",
+        'Novidades na loja'  => "Olá, {nome}! Aqui é da {loja}.\nChegaram peças novas que são a sua cara! Quer que eu te mande umas fotos?",
+        'Agradecimento'      => "Olá, {nome}! Aqui é da {loja}. Obrigada pela preferência! Qualquer coisa que precisar, é só chamar!",
         'Escrever do zero'   => "Olá, {nome}! Aqui é da {loja}. ",
     ];
 }
@@ -67,8 +69,8 @@ function modelosGerais(): array
 function modelosAniversario(): array
 {
     return [
-        'Parabéns' => "Olá, {nome}! 🎉 Toda a equipe da {loja} deseja um feliz aniversário! "
-                    . "Que seu dia seja lindo e cheio de alegrias 💕\n\n"
+        'Parabéns' => "Olá, {nome}! Toda a equipe da {loja} deseja um feliz aniversário! "
+                    . "Que seu dia seja lindo e cheio de alegrias!\n\n"
                     . "Você já faz parte do nosso grupo VIP? Se ainda não, é só me avisar que eu te coloco!\n"
                     . "E continue acompanhando a gente no Instagram: somos uma loja só on-line e é lá que mostramos todas as novidades.",
     ] + modelosGerais();
@@ -87,7 +89,7 @@ function modelosCondicao(array $pecas, float $total, string $desde): array
     return [
         'Lembrete da condição' => "Olá, {nome}! Aqui é da {loja}. Passando para lembrar das peças que você levou em condição"
                                 . ($desde !== '' ? ' no dia ' . formatarData($desde) : '') . ':' . $pecasTexto
-                                . 'Total: ' . formatarMoeda($total) . ".\nVai ficar com elas? Qualquer dúvida estou à disposição 😊",
+                                . 'Total: ' . formatarMoeda($total) . ".\nVai ficar com elas? Qualquer dúvida estou à disposição.",
     ] + modelosGerais();
 }
 
@@ -103,7 +105,7 @@ function modelosLive(array $itens, float $totalProdutos, float $frete, float $de
         $lista[] = '• ' . formatarQuantidade($p['QUANT']) . 'x ' . trim((string) $p['DESCRICAO']) . ($tam !== '' ? ' (tam. ' . $tam . ')' : '')
                  . ': ' . formatarMoeda($p['PRECO_TOTAL'] ?? 0);
     }
-    $texto = "Olá, {nome}! Aqui é da {loja} 💕\nObrigada pela sua compra na nossa live!\n\n";
+    $texto = "Olá, {nome}! Aqui é da {loja}.\nObrigada pela sua compra na nossa live!\n\n";
     if ($lista) {
         $texto .= "Suas peças:\n" . implode("\n", $lista) . "\n";
     }
@@ -121,7 +123,7 @@ function modelosVenda(int $codigoVenda, float $total, string $data): array
 {
     return [
         'Obrigada pela compra' => "Olá, {nome}! Aqui é da {loja}. Muito obrigada pela sua compra"
-                                . ($data !== '' ? ' do dia ' . formatarData($data) : '') . ' (' . formatarMoeda($total) . ")! 💕\n"
+                                . ($data !== '' ? ' do dia ' . formatarData($data) : '') . ' (' . formatarMoeda($total) . ")!\n"
                                 . 'Esperamos que você ame as peças. Qualquer coisa, é só chamar!',
     ] + modelosGerais();
 }

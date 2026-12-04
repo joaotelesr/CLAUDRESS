@@ -1220,7 +1220,7 @@ function linkWhatsappRastreio(array $envio, string $telefone, string $nome): str
     if (function_exists('moldurarMensagem')) {
         $texto = moldurarMensagem($texto);   // "Paz" no começo e "Deus abençoe" no fim, como as outras mensagens
     }
-    return 'https://wa.me/' . $numero . '?text=' . rawurlencode($texto);
+    return 'https://api.whatsapp.com/send?phone=' . $numero . '&text=' . rawurlencode($texto);
 }
 
 /** Classe do selo (badge) de cada situação. */
