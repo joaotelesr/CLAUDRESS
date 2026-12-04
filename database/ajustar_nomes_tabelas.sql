@@ -34,6 +34,8 @@ SET @sql = IF((SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA
 PREPARE comando FROM @sql; EXECUTE comando; DEALLOCATE PREPARE comando;
 SET @sql = IF((SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND BINARY TABLE_NAME = 'itens_venda') > 0, 'RENAME TABLE `itens_venda` TO `ITENS_VENDA`', 'DO 0');
 PREPARE comando FROM @sql; EXECUTE comando; DEALLOCATE PREPARE comando;
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND BINARY TABLE_NAME = 'live_venda') > 0, 'RENAME TABLE `live_venda` TO `LIVE_VENDA`', 'DO 0');
+PREPARE comando FROM @sql; EXECUTE comando; DEALLOCATE PREPARE comando;
 SET @sql = IF((SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND BINARY TABLE_NAME = 'produtos') > 0, 'RENAME TABLE `produtos` TO `PRODUTOS`', 'DO 0');
 PREPARE comando FROM @sql; EXECUTE comando; DEALLOCATE PREPARE comando;
 SET @sql = IF((SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND BINARY TABLE_NAME = 'produto_fornecedor') > 0, 'RENAME TABLE `produto_fornecedor` TO `PRODUTO_FORNECEDOR`', 'DO 0');

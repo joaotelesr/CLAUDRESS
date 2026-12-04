@@ -13,14 +13,18 @@
  * Quadro "Entrega" ("Enviar para a cliente"): endereço do cadastro ou outro endereço (pergunta se atualiza o cadastro),
  * peso e medidas do pacote, e o frete calculado no Melhor Envio (Correios e transportadoras, frete_cotar.php) vai para
  * o campo Frete. Serviço, pacote e endereço ficam guardados para a tela da etiqueta (envio_etiqueta.php).
+ * Quadro "Venda da live": marcado, pede a data da live; a venda ou condição aparece na tela Live (live.php)
+ * nessa data. Ao finalizar uma condição da live, a venda nova já vem marcada com a mesma data.
  */
 require_once __DIR__ . '/../config/config.php';
 require_once RAIZ_PROJETO . '/funcoes/vendas_funcoes.php';
 require_once RAIZ_PROJETO . '/funcoes/melhorenvio_funcoes.php';
+require_once RAIZ_PROJETO . '/funcoes/live_funcoes.php';
 
 garantirTabelasCrediario();   // cria a tabela de parcelas na primeira vez (fora da transação da venda)
 garantirTabelasDevolucao();   // e a do crédito na loja
 garantirVendedoresPadrao();   // vendedores "Cliente Novo" e "Cliente"
+garantirTabelaLive();         // marcação "Venda da live" (LIVE_VENDA)
 
 $erros  = [];
 $estado = [
@@ -42,6 +46,7 @@ if (!ehPost() && (int) ($_GET['condicao'] ?? 0) > 0) {
         redirecionar('condicoes.php');
     }
     $estado = $estadoCondicao;
+    $liveCondicao = dataLiveDaVenda((int) $_GET['condicao']);   // condição da live: a venda continua da live
 }
 
 // Troca: abre a tela com a cliente e o crédito da troca pronto para usar
@@ -66,11 +71,19 @@ if (ehPost()) {
         $erros = array_merge($erros, $errosEntrega);
     }
 
+    // Venda da live: data obrigatória quando a caixa está marcada
+    [$liveData, $erroLive] = lerLiveDoPost($_POST);
+    if ($erroLive !== null) {
+        $erros[] = $erroLive;
+    }
+    $r['venda']['live_data'] = $liveData;
+
     if (empty($erros)) {
         try {
             $codigo = registrarVenda($r['venda']);
             if ($r['venda']['status'] === STATUS_CONDICAO) {
-                definirMensagem('sucesso', 'Condição #' . $codigo . ' gravada para ' . $r['estado']['cliente']['nome'] . '. As peças ficaram reservadas.');
+                definirMensagem('sucesso', 'Condição #' . $codigo . ' gravada para ' . $r['estado']['cliente']['nome'] . '. As peças ficaram reservadas.'
+                    . ($liveData !== null ? ' Está na live de ' . formatarData($liveData) . '.' : ''));
                 redirecionar('venda_detalhe.php?id=' . $codigo . '&imprimir=1');   // janela: imprimir nota e/ou mandar mensagem
             }
             if (!empty($_POST['frete_correios'])) {
@@ -87,6 +100,9 @@ if (ehPost()) {
                 }
             }
             $msg = 'Venda #' . $codigo . ' registrada com sucesso.';
+            if ($liveData !== null) {
+                $msg .= ' Está na live de ' . formatarData($liveData) . '.';
+            }
             if ($r['venda']['condicao_id']) {
                 $msg .= ' A condição #' . $r['venda']['condicao_id'] . ' foi encerrada.';
             }
@@ -141,11 +157,15 @@ $freteVenda  = [
     ],
 ];
 
+// Quadro "Venda da live": repete o que veio no formulário (página voltou com erro) ou a live da condição
+$liveMarcada = ehPost() ? !empty($_POST['live']) : !empty($liveCondicao);
+$liveDataTela = ehPost() ? dataValida((string) ($_POST['live_data'] ?? '')) : (string) ($liveCondicao ?? '');
+
 $emCondicao   = !empty($estado['condicao_id']);
 $emTroca      = !empty($estado['troca_id']);
 $tituloPagina = $emCondicao ? 'Finalizar condição #' . (int) $estado['condicao_id'] : ($emTroca ? 'Troca #' . (int) $estado['troca_id'] . ': peças novas' : 'Nova venda');
 $valorCredito = (float) ($estado['credito_usar'] ?? 0);
-$cssPagina    = ['cadastros.css', 'vendas.css', 'crediario.css', 'envios.css'];
+$cssPagina    = ['cadastros.css', 'vendas.css', 'crediario.css', 'envios.css', 'live.css'];
 
 require __DIR__ . '/includes/cabecalho.php';
 ?>
@@ -197,6 +217,25 @@ require __DIR__ . '/includes/cabecalho.php';
                                 <option value="<?= (int) $v['CODIGO'] ?>" <?= (int) $v['CODIGO'] === (int) $estado['vendedor_id'] ? 'selected' : '' ?>><?= e($v['NOME']) ?></option>
                             <?php endforeach; ?>
                         </select>
+                    </div>
+                </div>
+
+                <!-- Venda da live: a venda/condição vai para a tela Live na data escolhida (não na data da nota) -->
+                <div class="bloco-live<?= $liveMarcada ? ' ativo' : '' ?>" id="bloco-live">
+                    <label class="linha-check">
+                        <input type="checkbox" name="live" id="live" value="1" <?= $liveMarcada ? 'checked' : '' ?>>
+                        Venda da live
+                    </label>
+                    <div class="live-data" id="live-painel" <?= $liveMarcada ? '' : 'hidden' ?>>
+                        <div class="campo">
+                            <label for="live_data">Data da live *</label>
+                            <input type="date" id="live_data" name="live_data" value="<?= e($liveDataTela) ?>" max="<?= e(date('Y-m-d')) ?>">
+                        </div>
+                        <div class="live-atalhos">
+                            <button type="button" class="botao botao-secundario botao-pequeno" data-live-dias="0">Hoje</button>
+                            <button type="button" class="botao botao-secundario botao-pequeno" data-live-dias="1">Ontem</button>
+                            <button type="button" class="botao botao-secundario botao-pequeno" data-live-dias="2">Anteontem</button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -423,4 +462,5 @@ require __DIR__ . '/includes/cabecalho.php';
 <?php // ?v= muda quando o arquivo muda: o navegador não usa uma cópia antiga guardada (cache) ?>
 <script src="../JS/frete_venda.js?v=<?= (int) @filemtime(RAIZ_PROJETO . '/JS/frete_venda.js') ?>"></script>
 <script src="../JS/venda.js?v=<?= (int) @filemtime(RAIZ_PROJETO . '/JS/venda.js') ?>"></script>
+<script src="../JS/live_venda.js?v=<?= (int) @filemtime(RAIZ_PROJETO . '/JS/live_venda.js') ?>"></script>
 <?php require __DIR__ . '/includes/rodape.php'; ?>

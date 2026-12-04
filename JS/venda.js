@@ -624,7 +624,8 @@
         $('finalizar').disabled = !(temCliente && temVendedor && itens.length > 0 && qtdCrediario <= 1 && !credExcede &&
             (creditoCobre || (pagamentos.length > 0 && semForma === 0 && dif === 0 && t.total > 0)));
         if (qtdCrediario > 1) { el.textContent = 'Use o crediário em uma linha só'; el.className = 'alerta-texto'; }
-        if (semForma > 0 && !creditoCobre && dif === 0) { el.textContent = 'Escolha a forma de pagamento'; el.className = 'alerta-texto'; }
+        // Sem forma escolhida: só o Finalizar precisa dela (a Condição grava sem pagamento), então o aviso é neutro
+        if (semForma > 0 && !creditoCobre && dif === 0) { el.textContent = 'Forma: só para finalizar'; el.className = ''; }
         if (creditoCobre) { el.textContent = moeda(0); el.className = 'ok'; }
         if (credExcede) { el.textContent = 'Diminua o crédito usado'; el.className = 'alerta-texto'; }
         if ($('condicao')) { $('condicao').disabled = !(temCliente && temVendedor && itens.length > 0); }

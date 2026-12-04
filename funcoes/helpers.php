@@ -104,6 +104,7 @@ function icone(string $nome, int $tamanho = 20): string
         'crediario' => '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16M8 3v5M16 3v5M8 13h3M8 17h3M14 13h2M14 17h2"/>',
         'envio'     => '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
         'whatsapp'  => '<path d="M3.5 20.5 5 16a8 8 0 1 1 3 3z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2z"/>',
+        'live'      => '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/><circle cx="6" cy="10" r="1.2" fill="currentColor"/>',
         'imprimir'  => '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/><path d="M17 12h.01"/>',
     ];
     $d = $desenhos[$nome] ?? '';

@@ -1,0 +1,36 @@
+/* live.css - Tela Live (vendas/condições por data da live) e o quadro "Venda da live" da Nova venda */
+
+/* Tela Live */
+.atalhos-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.atalhos-live small { opacity: .75; }
+.grade-live { margin-bottom: 16px; }
+.grade-live .indicador { padding: 14px 18px; }
+.aviso-live { margin-bottom: 16px; }
+.tabela-live td, .tabela-live th { white-space: nowrap; }
+.tabela-live .celula-nome { white-space: normal; min-width: 200px; }
+.linha-dia-live th { background: #f6efe7; color: var(--cor-primaria-escura); font-size: .88rem; text-transform: none; letter-spacing: 0; border-top: 2px solid var(--cor-borda); }
+.linha-dia-live small { margin-left: 8px; font-weight: 400; color: var(--cor-suave); }
+.linha-outro-live td { padding-top: 0; color: var(--cor-aviso); border-top: 0; }
+.dica-live { margin-top: 10px; font-size: .82rem; }
+
+.alterar-live { position: relative; }
+.alterar-live summary { cursor: pointer; color: var(--cor-primaria-escura); font-size: .85rem; list-style: none; }
+.alterar-live summary::-webkit-details-marker { display: none; }
+.alterar-live-painel { position: absolute; right: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; min-width: 220px; margin-top: 6px; padding: 12px; background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: 10px; box-shadow: 0 6px 18px rgba(47, 42, 38, .12); }
+.alterar-live-painel form { margin: 0; }
+.alterar-live-form { display: flex; flex-direction: column; gap: 8px; }
+.alterar-live-form label { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--cor-suave); }
+.alterar-live-form input { padding: 6px 8px; border: 1px solid var(--cor-borda); border-radius: 8px; font: inherit; background: var(--cor-superficie); color: var(--cor-texto); }
+
+/* Nova venda: "Venda da live" */
+.bloco-live { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--cor-borda); border-radius: 10px; }
+.bloco-live.ativo { border-style: solid; border-color: var(--cor-primaria); background: #fbf6f0; }
+.bloco-live .linha-check { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.bloco-live .linha-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--cor-primaria); }
+.live-data[hidden] { display: none; }
+.live-data { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 10px; }
+.live-data .campo { margin: 0; min-width: 160px; }
+.live-atalhos { display: flex; flex-wrap: wrap; gap: 6px; }
+
+html[data-tema="escuro"] .linha-dia-live th { background: var(--cor-destaque, #2b2622); }
+html[data-tema="escuro"] .bloco-live.ativo { background: var(--cor-destaque, #2b2622); }

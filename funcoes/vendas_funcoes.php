@@ -32,6 +32,7 @@ require_once __DIR__ . '/produtos_funcoes.php';
 require_once __DIR__ . '/clientes_funcoes.php';
 require_once __DIR__ . '/devolucoes_funcoes.php';
 require_once __DIR__ . '/crediario_funcoes.php';
+require_once __DIR__ . '/live_funcoes.php';
 
 const STATUS_VENDA_FINALIZADA   = 'Finalizado';
 const STATUS_CONDICAO           = 'Condicao';
@@ -726,6 +727,7 @@ function prepararNovaVenda(array $post): array
  * $v['condicao_id'] = condição que está sendo paga: ela é encerrada e suas peças voltam ao estoque
  * antes de baixar as peças da venda nova (tudo na mesma transação).
  * $v['credito_cent'] = crédito da loja usado: sai do saldo da cliente (conferido de novo dentro da transação).
+ * $v['live_data'] = data da live (AAAA-MM-DD) quando é "Venda da live": grava em LIVE_VENDA na mesma transação.
  */
 function registrarVenda(array $v): int
 {
@@ -738,6 +740,10 @@ function registrarVenda(array $v): int
 
     if (!empty($v['credito_cent'])) {
         garantirTabelasDevolucao();   // tabela do crédito, antes da transação
+    }
+
+    if (!empty($v['live_data'])) {
+        garantirTabelaLive();         // tabela da live, antes da transação
     }
 
     return emTransacao(function () use ($v) {
@@ -774,6 +780,10 @@ function registrarVenda(array $v): int
             ]
         );
         $vendaId = ultimoId();
+
+        if (!empty($v['live_data'])) {
+            marcarVendaLive($vendaId, (string) $v['live_data']);
+        }
 
         foreach ($v['itens'] as $item) {
             executar(

@@ -11,6 +11,7 @@ $menu = [
     ['aniversariantes.php', 'Aniversariantes', 'presente',  ['aniversariantes.php']],
     ['nova_venda.php', 'Nova venda',           'venda',     ['nova_venda.php']],
     ['condicoes.php',  'Condição',             'condicao',  ['condicoes.php']],
+    ['live.php',       'Live',                 'live',      ['live.php']],
     ['crediario.php',  'Crediário',            'crediario', ['crediario.php']],
     ['devolucoes.php', 'Devolução e troca',    'conciliacao', ['devolucoes.php']],   // ícone de setas (ida e volta)
     ['vendas.php',     'Histórico de vendas',  'historico', ['vendas.php', 'venda_detalhe.php']],
