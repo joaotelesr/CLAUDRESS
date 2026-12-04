@@ -84,6 +84,7 @@ require __DIR__ . '/includes/cabecalho.php';
                             <td><?= e(trim((string) $c['CIDADE']) ?: '-') ?></td>
                             <td>
                                 <div class="acoes">
+                                    <?= botaoMensagem($fone, $c['NOME'], modelosGerais(), true, '') ?>
                                     <a href="cliente_form.php?id=<?= (int) $c['CODIGO'] ?>" class="botao botao-secundario botao-pequeno" title="<?= empty($c['FALTANDO']) ? 'Editar' : 'Editar e completar o cadastro' ?>">
                                         <?= icone('editar', 16) ?>
                                     </a>

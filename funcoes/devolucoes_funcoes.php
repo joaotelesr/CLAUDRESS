@@ -21,6 +21,8 @@
  *     DESCONTO (TOTAL = VALOR - DESCONTO continua valendo e os relatórios não contam em dobro: a venda
  *     original já foi contada) e o uso fica em CREDITO_CLIENTE com o nº da venda.
  *   - Trocas antigas com crédito ainda não usado entram no saldo automaticamente.
+ *   - Créditos do sistema antigo (tabela CREDITOS do FaloPro, STATUS = 'Aberto') também entram no saldo,
+ *     uma vez só cada um (CREDITO_CLIENTE.ID_CREDITO_ANTIGO guarda o código). A tabela antiga não é alterada.
  *   - Venda no crediário: numa Devolução, o valor é abatido primeiro das parcelas em aberto (da última para a
  *     primeira); só o que passar disso é devolvido na forma escolhida. Se tudo foi abatido, REEMBOLSO fica
  *     'Abatido no crediário'. Troca não mexe nas parcelas. Crédito na loja também abate primeiro as parcelas
@@ -112,7 +114,48 @@ function garantirTabelasDevolucao(): void
             AND NOT EXISTS (SELECT 1 FROM CREDITO_CLIENTE x WHERE x.ID_DEVOLUCAO = d.ID)"
     );
 
+    importarCreditosAntigos();
+
     $pronto = true;
+}
+
+/**
+ * Créditos "em aberto" do sistema antigo (tabela CREDITOS, a mesma que aparecia em Devolução/troca >
+ * status Aberto) entram no saldo da cliente. Cada crédito antigo entra uma vez só: o código dele fica em
+ * CREDITO_CLIENTE.ID_CREDITO_ANTIGO. A tabela antiga não é alterada. Vale também para os "restos" de um
+ * crédito usado em parte (o sistema antigo criava um crédito novo com o valor que sobrou).
+ */
+function importarCreditosAntigos(): void
+{
+    $pdo = conectar();
+
+    // Coluna que liga a entrada ao crédito antigo (criada sozinha na primeira vez).
+    // Criar coluna encerra uma transação aberta no MySQL, então nesse caso fica para a próxima página.
+    try {
+        $pdo->query('SELECT ID_CREDITO_ANTIGO FROM CREDITO_CLIENTE WHERE 1 = 0');
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            return;
+        }
+        $pdo->exec('ALTER TABLE CREDITO_CLIENTE ADD COLUMN ID_CREDITO_ANTIGO INT NULL');
+    }
+
+    // No XAMPP (Windows) a tabela antiga chama "creditos"; na hospedagem pode estar em maiúscula ou não
+    foreach (['CREDITOS', 'creditos'] as $tabela) {
+        try {
+            $pdo->exec(
+                "INSERT INTO CREDITO_CLIENTE (CODIGO_CLIENTE, DATA, TIPO, VALOR, ID_CREDITO_ANTIGO, DESCRICAO)
+                 SELECT c.CODIGO_CLIENTE, COALESCE(c.DATA, '2000-01-01'), 'Entrada', c.VALOR, c.CODIGO,
+                        CONCAT('Crédito do sistema antigo nº ', c.CODIGO)
+                   FROM $tabela c
+                  WHERE c.STATUS = 'Aberto' AND c.VALOR > 0 AND c.CODIGO_CLIENTE IS NOT NULL
+                    AND NOT EXISTS (SELECT 1 FROM CREDITO_CLIENTE x WHERE x.ID_CREDITO_ANTIGO = c.CODIGO)"
+            );
+            return;
+        } catch (PDOException $e) {
+            // tabela com outro nome (ou inexistente, como nos testes): tenta o próximo nome
+        }
+    }
 }
 
 // ---------- Crédito na loja ----------
@@ -128,6 +171,22 @@ function saldoCredito(int $clienteId): float
         'SELECT COALESCE(SUM(VALOR), 0) FROM CREDITO_CLIENTE WHERE CODIGO_CLIENTE = :c',
         [':c' => $clienteId]
     ), 2));
+}
+
+/** Clientes com saldo de crédito na loja (maior saldo primeiro). */
+function clientesComCredito(int $limite = 100): array
+{
+    garantirTabelasDevolucao();
+    return consultar(
+        'SELECT cc.CODIGO_CLIENTE, c.NOME, SUM(cc.VALOR) AS SALDO, MAX(cc.DATA) AS ULTIMO
+           FROM CREDITO_CLIENTE cc
+           LEFT JOIN CLIENTE c ON c.CODIGO = cc.CODIGO_CLIENTE
+          GROUP BY cc.CODIGO_CLIENTE, c.NOME
+         HAVING SUM(cc.VALOR) > 0.004
+          ORDER BY SALDO DESC
+          LIMIT :limite',
+        [':limite' => $limite]
+    );
 }
 
 /** Movimentos do crédito de uma cliente (os mais recentes primeiro). */

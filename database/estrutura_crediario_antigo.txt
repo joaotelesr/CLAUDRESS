@@ -1,0 +1,2235 @@
+ESTRUTURA DO CREDIARIO ANTIGO (FaloPro) - levantamento somente leitura em 2026-12-02 13:28
+Sem nomes/CPF/telefone/endereco. Apenas IDs numericos.
+
+==================================================================
+== 1) SHOW CREATE TABLE + COUNT(*)
+==================================================================
+
+--- crediario_parcela
+COUNT(*) = 6
+CREATE TABLE `crediario_parcela` (
+  `ID` int(11) NOT NULL AUTO_INCREMENT,
+  `CODIGO_VENDA` int(11) NOT NULL,
+  `CODIGO_CLIENTE` int(11) DEFAULT NULL,
+  `NUMERO` int(11) NOT NULL,
+  `TOTAL_PARCELAS` int(11) NOT NULL,
+  `VENCIMENTO` date NOT NULL,
+  `VALOR` decimal(12,2) NOT NULL,
+  `VALOR_ABATIDO` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `STATUS` varchar(20) NOT NULL,
+  `DATA_PAGAMENTO` date DEFAULT NULL,
+  `VALOR_PAGO` decimal(12,2) DEFAULT NULL,
+  `FORMA_RECEBIMENTO` varchar(30) DEFAULT NULL,
+  `OBSERVACAO` varchar(255) DEFAULT NULL,
+  `BAIXADO_EM` datetime DEFAULT NULL,
+  `ID_DEVOLUCAO` int(11) DEFAULT NULL,
+  `CODIGO_PAGAMENTO_VENDA` int(11) DEFAULT NULL,
+  `CRIADO_EM` datetime NOT NULL,
+  `VALOR_ORIGINAL` decimal(12,2) DEFAULT NULL,
+  `AJUSTES` text DEFAULT NULL,
+  PRIMARY KEY (`ID`),
+  KEY `idx_cred_venda` (`CODIGO_VENDA`),
+  KEY `idx_cred_cliente` (`CODIGO_CLIENTE`),
+  KEY `idx_cred_status_venc` (`STATUS`,`VENCIMENTO`)
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+
+--- forma_pagamento_crediario_parcelado
+COUNT(*) = 1817
+CREATE TABLE `forma_pagamento_crediario_parcelado` (
+  `Cred_LOJA` int(11) DEFAULT NULL,
+  `Cred_COD_CAIXA` int(11) DEFAULT NULL,
+  `Cred_CODIGO_FORMA_PAGAMENTO` int(11) DEFAULT NULL,
+  `Cred_CODIGO_CLIENTE` int(11) DEFAULT NULL,
+  `Cred_CODIGO_VENDA` int(11) DEFAULT NULL,
+  `Cred_TIPO_FORMA_PGTO` varchar(255) DEFAULT NULL,
+  `Cred_CODIGO_ADQUIRENTE` int(11) DEFAULT NULL,
+  `Cred_CODIGO_ADQUIRENTE_BANDEIRA` int(11) DEFAULT NULL,
+  `Cred_BANDEIRA` varchar(255) DEFAULT NULL,
+  `Cred_PARCELA` int(11) DEFAULT NULL,
+  `Cred_DAT_VENC` date DEFAULT NULL,
+  `Cred_TAXA_PARCELA_CARTAO` decimal(18,2) DEFAULT NULL,
+  `Cred_TAXA_CARTAO_ADIANTAMENTO` decimal(18,2) DEFAULT NULL,
+  `Cred_TAXA_PARCELA_REPASSE` decimal(18,2) DEFAULT NULL,
+  `Cred_VALOR` decimal(18,2) DEFAULT NULL,
+  `Cred_VALOR_S_REPASSE` decimal(18,2) DEFAULT NULL,
+  `Cred_TAXA_FIXA` decimal(18,2) DEFAULT NULL,
+  `Cred_TAXA_PARCELA_FIXA` decimal(18,2) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- limite_crediario_cliente
+COUNT(*) = 294
+CREATE TABLE `limite_crediario_cliente` (
+  `LOJA` int(11) DEFAULT NULL,
+  `COD_CLIENTE` int(11) DEFAULT NULL,
+  `DATA` datetime(3) DEFAULT NULL,
+  `LIMITE` decimal(18,0) DEFAULT NULL,
+  `OBSERVACAO` text DEFAULT NULL,
+  `CODIGO_USUARIO` int(11) DEFAULT NULL,
+  `TIPO_LIMITE` varchar(255) DEFAULT NULL,
+  `FLAG_ATIVO` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- acordo
+COUNT(*) = 205
+CREATE TABLE `acordo` (
+  `LOJA` int(11) DEFAULT NULL,
+  `CODIGO` int(11) NOT NULL AUTO_INCREMENT,
+  `CODIGO_CLIENTE` varchar(50) DEFAULT NULL,
+  `DATA_GERACAO` date DEFAULT NULL,
+  `STATUS_ACORDO` varchar(100) DEFAULT NULL,
+  `VALOR_TOTAL` decimal(18,0) DEFAULT NULL,
+  `PARCELAS` int(11) DEFAULT NULL,
+  `TIPO_ACORDO` varchar(255) DEFAULT NULL,
+  `TIPO` varchar(100) DEFAULT NULL,
+  `categoria` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`CODIGO`)
+) ENGINE=InnoDB AUTO_INCREMENT=13179 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- cobranca_historico
+COUNT(*) = 0
+CREATE TABLE `cobranca_historico` (
+  `CODIGO_CONTATO` int(11) NOT NULL AUTO_INCREMENT,
+  `LOJA` int(11) DEFAULT NULL,
+  `CODIGO_CLIENTE` int(11) DEFAULT NULL,
+  `DATACONTATO` date DEFAULT NULL,
+  `HORACONTATO` time(6) DEFAULT NULL,
+  `MEIOCONTATO` varchar(255) DEFAULT NULL,
+  `STATUSCONTATO` varchar(255) DEFAULT NULL,
+  `DATAAGENDAMENTOPGTO` datetime(3) DEFAULT NULL,
+  `COMENTARIO` longtext DEFAULT NULL,
+  `TIPO_AGENDAMENTOPGTO` varchar(255) DEFAULT NULL,
+  `HORA_AGENDAMENTOPGTO` time(6) DEFAULT NULL,
+  `CODIGO_USUARIO` int(11) DEFAULT NULL,
+  `NOME_USUARIO` varchar(255) DEFAULT NULL,
+  `STATUS_COBRANCA` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`CODIGO_CONTATO`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- spc
+COUNT(*) = 0
+CREATE TABLE `spc` (
+  `LOJA` int(11) DEFAULT NULL,
+  `COD_CLIENTE` int(11) DEFAULT NULL,
+  `DATA` datetime(3) DEFAULT NULL,
+  `FLAG_SPC` int(11) DEFAULT NULL,
+  `OBSERVACAO` longtext DEFAULT NULL,
+  `FLAG_ORDEM` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- forma_pagamento
+COUNT(*) = 13
+CREATE TABLE `forma_pagamento` (
+  `LOJA` int(11) DEFAULT NULL,
+  `CODIGO_PAGAMENTO` int(11) NOT NULL AUTO_INCREMENT,
+  `TIPO_PAGAMENTO` varchar(255) DEFAULT NULL,
+  `FLAG_ENTRADA` int(11) DEFAULT NULL,
+  `FLAG_BLOQUEIO` int(11) DEFAULT NULL,
+  `FLAG_CONSIDERA_CAIXA` int(11) DEFAULT NULL,
+  `FLAG_CONSIDERA_CREDIARIO` int(11) DEFAULT NULL,
+  PRIMARY KEY (`CODIGO_PAGAMENTO`)
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- forma_pagamento_venda
+COUNT(*) = 14353
+CREATE TABLE `forma_pagamento_venda` (
+  `LOJA` int(11) DEFAULT NULL,
+  `COD_CAIXA` int(11) DEFAULT NULL,
+  `CODIGO` int(11) NOT NULL AUTO_INCREMENT,
+  `CODIGO_CLIENTE` int(11) DEFAULT NULL,
+  `CODIGO_VENDA` varchar(10) DEFAULT NULL,
+  `CODIGO_AUTORIZADO` varchar(10) DEFAULT NULL,
+  `TIPO_FORMA_PGTO` varchar(255) DEFAULT NULL,
+  `TIPO_MOVIMENTO` varchar(150) DEFAULT NULL,
+  `BANDEIRA` varchar(100) DEFAULT NULL,
+  `NUMERO_DOCUMENTO` varchar(30) DEFAULT NULL,
+  `DAT_VENC` date DEFAULT NULL,
+  `VALOR` decimal(10,2) DEFAULT NULL,
+  `JUROS` decimal(10,2) DEFAULT NULL,
+  `DESCONTO` decimal(10,2) DEFAULT NULL,
+  `CODIGO_USUARIO` varchar(50) DEFAULT NULL,
+  `Cred_COD_CAIXA_PAGAMENTO` int(11) DEFAULT NULL,
+  `Cred_TIPO_PAGAMENTO` varchar(255) DEFAULT NULL,
+  `Cred_BANDEIRA_PAGAMENTO` varchar(100) DEFAULT NULL,
+  `Cred_N_PARCELA_PAGAMENTO` varchar(100) DEFAULT NULL,
+  `Cred_VALOR_TOTAL_PAGAMENTO` decimal(10,2) DEFAULT NULL,
+  `Cred_JUROS_PAGAMENTO` decimal(10,2) DEFAULT NULL,
+  `Cred_DAT_PAGAMENTO` date DEFAULT NULL,
+  `Cred_DAT_VENCIMENTO_PAGAMENTO` date DEFAULT NULL,
+  `Cred_CODIGO_USUARIO_PAG` int(11) DEFAULT NULL,
+  `Cred_DATA_GER_REST` date DEFAULT NULL,
+  `Cred_DATA_DESF_BAIXA` date DEFAULT NULL,
+  `Cred_CODIGO_USUARIO_DESF_BAIXA` varchar(30) DEFAULT NULL,
+  `Cred_DATA_PAG_DESF` date DEFAULT NULL,
+  `Cred_VAL_PAGO_DESF` decimal(10,2) DEFAULT NULL,
+  `Cred_STATUS_PARGAMENTO` varchar(150) DEFAULT NULL,
+  `CODIGO_VLPRESENTE` varchar(10) DEFAULT NULL,
+  `CODIGO_CREDITO` varchar(10) DEFAULT NULL,
+  `Cred_CODIGO_CREDITO` varchar(10) DEFAULT NULL,
+  `Cred_CODIGO_VLPRESENTE` varchar(10) DEFAULT NULL,
+  `CODIGO_BRINDE` varchar(10) DEFAULT NULL,
+  `Cred_CODIGO_BRINDE` varchar(10) DEFAULT NULL,
+  `Cred_TIPO_PAGAMENTO_DESF` varchar(255) DEFAULT NULL,
+  `CODIGO_ACORDO` varchar(10) DEFAULT NULL,
+  `Cred_CODIGO_ACORDO` varchar(10) DEFAULT NULL,
+  `CODIGO_PAI_PARCIAL` int(11) DEFAULT NULL,
+  `N_PARCELA_PAGAMENTO` int(11) DEFAULT NULL,
+  `VALOR_PARCELA_S_REPASSE` decimal(18,2) DEFAULT NULL,
+  `PARCELA` int(11) DEFAULT NULL,
+  `TAXA_PARCELA_CARTAO` decimal(18,2) DEFAULT NULL,
+  `TAXA_PARCELA_REPASSE` decimal(18,2) DEFAULT NULL,
+  `CODIGO_ADQUIRENTE` int(11) DEFAULT NULL,
+  `CODIGO_ADQUIRENTE_BANDEIRA` int(11) DEFAULT NULL,
+  `TAXA_CARTAO_ADIANTAMENTO` decimal(18,2) DEFAULT NULL,
+  `Cred_TAXA_PARCELA_CARTAO` decimal(18,2) DEFAULT NULL,
+  `Cred_TAXA_PARCELA_REPASSE` decimal(18,2) DEFAULT NULL,
+  `Cred_TAXA_CARTAO_ADIANTAMENTO` decimal(18,2) DEFAULT NULL,
+  `Cred_TAXA_FIXA` decimal(18,2) DEFAULT NULL,
+  `Cred_FLAG_FORMA_PAGAMENTO_PARCELADO` int(11) DEFAULT NULL,
+  `TAXA_FIXA` int(11) DEFAULT NULL,
+  PRIMARY KEY (`CODIGO`)
+) ENGINE=InnoDB AUTO_INCREMENT=136520 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- caixa_movimento
+COUNT(*) = 1
+CREATE TABLE `caixa_movimento` (
+  `LOJA` int(11) DEFAULT NULL,
+  `CODIGO_CAIXA` int(11) NOT NULL,
+  `CODIGO_MOVIMENTO` int(11) NOT NULL AUTO_INCREMENT,
+  `CODIGO_FECHAMENTO` int(11) DEFAULT NULL,
+  `DATA` datetime(3) DEFAULT NULL,
+  `TIPO` varchar(50) DEFAULT NULL,
+  `CATEGORIA` varchar(70) DEFAULT NULL,
+  `DESCRICAO` longtext DEFAULT NULL,
+  `VALOR` decimal(10,2) DEFAULT NULL,
+  `STATUS` varchar(70) DEFAULT NULL,
+  PRIMARY KEY (`CODIGO_MOVIMENTO`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- caixa_tipopagamento
+COUNT(*) = 0
+CREATE TABLE `caixa_tipopagamento` (
+  `LOJA` int(11) DEFAULT NULL,
+  `CODIGO_CAIXA` int(11) NOT NULL,
+  `CODIGO_FECHAMENTO` int(11) NOT NULL AUTO_INCREMENT,
+  `TIPO_PAGAMENTO` varchar(50) DEFAULT NULL,
+  `VALOR` decimal(10,2) DEFAULT NULL,
+  `CONSIDERA_CAIXA` varchar(10) DEFAULT NULL,
+  PRIMARY KEY (`CODIGO_FECHAMENTO`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- cheque
+COUNT(*) = 10
+CREATE TABLE `cheque` (
+  `LOJA` int(11) DEFAULT NULL,
+  `CODIGO` int(11) NOT NULL AUTO_INCREMENT,
+  `BANCO` varchar(255) DEFAULT NULL,
+  `AGENCIA` varchar(100) DEFAULT NULL,
+  `CONTA_CORRENTE` varchar(100) DEFAULT NULL,
+  `NUMERO_DOCUMENTO` varchar(255) DEFAULT NULL,
+  `VALOR` decimal(18,2) DEFAULT NULL,
+  `DATA` date DEFAULT NULL,
+  `DATA_VENCIMENTO` date DEFAULT NULL,
+  `CODIGO_CLIENTE` varchar(100) DEFAULT NULL,
+  `NOME_TITULAR` varchar(255) DEFAULT NULL,
+  `CODIGO_VENDA` varchar(100) DEFAULT NULL,
+  `CODIGO_PARCELA_VENDA` varchar(100) DEFAULT NULL,
+  `CODIGO_RECEBIMENTO` varchar(100) DEFAULT NULL,
+  `CODIGO_PARCELA_RECEBIMENTO` varchar(100) DEFAULT NULL,
+  `STATUS_CHEQUE` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`CODIGO`)
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+--- caixa_historico
+COUNT(*) = 15209
+CREATE TABLE `caixa_historico` (
+  `LOJA` int(11) DEFAULT NULL,
+  `COD_CAIXA` int(11) DEFAULT NULL,
+  `CODIGO_FECHAMENTO` int(11) DEFAULT NULL,
+  `CODIGO` int(11) NOT NULL AUTO_INCREMENT,
+  `CODIGO_VENDA` varchar(100) DEFAULT NULL,
+  `CODIGO_CREDIARIO` varchar(100) DEFAULT NULL,
+  `TIPO_FORMA_PGTO` varchar(255) DEFAULT NULL,
+  `TIPO_MOVIMENTO` varchar(150) DEFAULT NULL,
+  `BANDEIRA` varchar(100) DEFAULT NULL,
+  `NUMERO_DOCUMENTO` varchar(30) DEFAULT NULL,
+  `DATA` date DEFAULT NULL,
+  `VALOR` decimal(10,2) DEFAULT NULL,
+  `CODIGO_VLPRESENTE` varchar(10) DEFAULT NULL,
+  `CODIGO_CREDITO` varchar(10) DEFAULT NULL,
+  `CODIGO_BRINDE` varchar(10) DEFAULT NULL,
+  `VALOR_PARCELA_S_REPASSE` decimal(18,2) DEFAULT NULL,
+  `PARCELA` int(11) DEFAULT NULL,
+  `TAXA_PARCELA_CARTAO` decimal(18,2) DEFAULT NULL,
+  `TAXA_PARCELA_REPASSE` decimal(18,2) DEFAULT NULL,
+  `CODIGO_ADQUIRENTE` int(11) DEFAULT NULL,
+  `CODIGO_ADQUIRENTE_BANDEIRA` int(11) DEFAULT NULL,
+  `CODIGO_CLIENTE` int(11) DEFAULT NULL,
+  `TAXA_FIXA` int(11) DEFAULT NULL,
+  `TAXA_CARTAO_ADIANTAMENTO` decimal(18,2) DEFAULT NULL,
+  PRIMARY KEY (`CODIGO`)
+) ENGINE=InnoDB AUTO_INCREMENT=140652 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+
+==================================================================
+== 2) forma_pagamento (todas as linhas)
+==================================================================
++------+------------------+----------------+--------------+---------------+----------------------+--------------------------+
+| LOJA | CODIGO_PAGAMENTO | TIPO_PAGAMENTO | FLAG_ENTRADA | FLAG_BLOQUEIO | FLAG_CONSIDERA_CAIXA | FLAG_CONSIDERA_CREDIARIO |
++------+------------------+----------------+--------------+---------------+----------------------+--------------------------+
+|    1 |                1 | NULL           |            0 |             0 |                    0 |                        1 |
+|    1 |                2 | DINHEIRO       |            0 |             0 |                    1 |                        1 |
+|    1 |                3 | C. DEBITO      |            0 |             0 |                    1 |                        1 |
+|    1 |                4 | C. CREDITO     |            0 |             0 |                    1 |                        1 |
+|    1 |                5 | CONDIÇÕES      |            0 |             0 |                    0 |                        0 |
+|    1 |                6 | CHEQUE         |            0 |             0 |                    1 |                        1 |
+|    1 |                7 | CREDIÁRIO      |            0 |             0 |                    0 |                        0 |
+|    1 |                8 | CREDITO        |            0 |             0 |                    0 |                        0 |
+|    1 |                9 | BRINDE         |            0 |             0 |                    0 |                        0 |
+|    1 |               10 | VALEPRESENTE   |            0 |             0 |                    0 |                        0 |
+|    1 |               11 | DEPÓSITO       |         NULL |          NULL |                    1 |                        1 |
+|    1 |               12 | TRANSFERÊNCIA  |         NULL |          NULL |                    1 |                        1 |
+|    1 |               13 | BOLETO         |         NULL |          NULL |                    1 |                        1 |
++------+------------------+----------------+--------------+---------------+----------------------+--------------------------+
+
+==================================================================
+== 3a) forma_pagamento_venda por TIPO_FORMA_PGTO
+==================================================================
++-----------------+------+------------+------------+------------+
+| TIPO_FORMA_PGTO | qtd  | soma       | min_venc   | max_venc   |
++-----------------+------+------------+------------+------------+
+| BOLETO          |  295 |  113368.42 | 2021-09-27 | 2026-09-22 |
+| C. CREDITO      | 4422 | 1136699.31 | 2021-04-07 | 2026-12-24 |
+| C. DEBITO       |   46 |    5437.41 | 2021-03-28 | 2026-10-24 |
+| CHEQUE          |   10 |    2499.20 | 2021-04-29 | 2024-07-03 |
+| CREDIÁRIO       | 2240 |  432619.83 | 2021-01-10 | 2027-04-29 |
+| Credito         |  160 |   28986.98 | 2024-05-14 | 2026-12-03 |
+| DEPÓSITO        |   84 |    9171.50 | 2021-03-25 | 2024-08-29 |
+| DINHEIRO        |  800 |  237938.98 | 2021-03-24 | 2026-11-27 |
+| TRANSFERÊNCIA   | 4807 |  913771.50 | 2021-03-27 | 2026-12-21 |
+| TROCO           | 1489 |  -23809.48 | 2021-04-05 | 2026-11-24 |
++-----------------+------+------------+------------+------------+
+
+==================================================================
+== 3b) CREDIARIO: por TIPO_MOVIMENTO x aberto (aberto = Cred_DAT_PAGAMENTO IS NULL)
+==================================================================
++----------------+--------+------+------------+-----------+--------+----------+---------------+---------------+
+| TIPO_MOVIMENTO | aberto | qtd  | soma_valor | soma_pago | vendas | clientes | MIN(DAT_VENC) | MAX(DAT_VENC) |
++----------------+--------+------+------------+-----------+--------+----------+---------------+---------------+
+| Acordo         |      0 |  335 |  114792.37 |  87934.12 |      1 |       35 | 2021-01-10    | 2026-10-31    |
+| Acordo         |      1 |    5 |    1320.69 |      NULL |      1 |        3 | 2023-11-02    | 2026-11-02    |
+| Gerada Parcial |      0 |  521 |  105343.69 |  61661.17 |    252 |       91 | 2021-05-09    | 2026-08-31    |
+| Gerada Parcial |      1 |    6 |    1904.63 |      NULL |      2 |        4 | 2021-07-20    | 2026-11-12    |
+| Pagamento      |      0 | 1270 |  193436.50 | 159773.42 |   1108 |      233 | 2021-03-31    | 2026-10-01    |
+| Pagamento      |      1 |  103 |   15821.95 |      NULL |     80 |       60 | 2021-04-27    | 2027-04-29    |
++----------------+--------+------+------------+-----------+--------+----------+---------------+---------------+
+
+==================================================================
+== 3c) CREDIARIO: por Cred_TIPO_PAGAMENTO (como foi baixada)
+==================================================================
++---------------------+----------+------------+---------------------------------+
+| Cred_TIPO_PAGAMENTO | COUNT(*) | SUM(VALOR) | SUM(Cred_VALOR_TOTAL_PAGAMENTO) |
++---------------------+----------+------------+---------------------------------+
+| NULL                |      114 |   19047.27 |                            NULL |
+| Acordo              |      297 |   63610.52 |                        63632.02 |
+| BOLETO              |      168 |   49850.51 |                        24704.53 |
+| C. CREDITO          |       51 |   10307.21 |                        10148.13 |
+| C. DEBITO           |        3 |     364.60 |                          244.90 |
+| DEPÓSITO            |      153 |   22358.07 |                        14754.82 |
+| DINHEIRO            |      350 |   60959.16 |                        42755.51 |
+| PERDA               |       14 |    6295.78 |                         8472.23 |
+| TRANSFERÊNCIA       |     1090 |  199826.71 |                       144656.57 |
++---------------------+----------+------------+---------------------------------+
+
+==================================================================
+== 3d) CREDIARIO: Cred_STATUS_PARGAMENTO / desfaz-baixa / acordo / parcial
+==================================================================
++------------------------+--------------+---------------------+-----------------+-----------------+--------+----------+
+| Cred_STATUS_PARGAMENTO | desfez_baixa | e_parcela_de_acordo | foi_para_acordo | e_saldo_parcial | aberto | COUNT(*) |
++------------------------+--------------+---------------------+-----------------+-----------------+--------+----------+
+| NULL                   |            0 |                   0 |               0 |               0 |      0 |     1084 |
+| NULL                   |            0 |                   0 |               0 |               0 |      1 |      103 |
+| NULL                   |            0 |                   0 |               0 |               1 |      0 |      350 |
+| NULL                   |            0 |                   0 |               0 |               1 |      1 |        1 |
+| NULL                   |            0 |                   0 |               1 |               0 |      0 |      179 |
+| NULL                   |            0 |                   0 |               1 |               1 |      0 |       17 |
+| NULL                   |            0 |                   1 |               0 |               0 |      0 |      241 |
+| NULL                   |            0 |                   1 |               0 |               0 |      1 |        5 |
+| NULL                   |            0 |                   1 |               0 |               1 |      0 |      144 |
+| NULL                   |            0 |                   1 |               0 |               1 |      1 |        5 |
+| NULL                   |            0 |                   1 |               1 |               0 |      0 |       93 |
+| NULL                   |            0 |                   1 |               1 |               1 |      0 |        8 |
+| NULL                   |            1 |                   0 |               0 |               0 |      0 |        7 |
+| NULL                   |            1 |                   0 |               0 |               1 |      0 |        2 |
+| NULL                   |            1 |                   1 |               0 |               0 |      0 |        1 |
++------------------------+--------------+---------------------+-----------------+-----------------+--------+----------+
+
+==================================================================
+== 3e) CREDIARIO: 20 linhas mais recentes (todas as colunas)
+==================================================================
+*************************** 1. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136519
+                     CODIGO_CLIENTE: 80525
+                       CODIGO_VENDA: 123726
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Pagamento
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: 0000123726\01
+                           DAT_VENC: 2026-12-30
+                              VALOR: 20.00
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: NULL
+                Cred_TIPO_PAGAMENTO: NULL
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: NULL
+         Cred_VALOR_TOTAL_PAGAMENTO: NULL
+               Cred_JUROS_PAGAMENTO: NULL
+                 Cred_DAT_PAGAMENTO: NULL
+      Cred_DAT_VENCIMENTO_PAGAMENTO: NULL
+            Cred_CODIGO_USUARIO_PAG: NULL
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: NULL
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: 1
+                TAXA_PARCELA_CARTAO: 0.00
+               TAXA_PARCELA_REPASSE: 0.00
+                  CODIGO_ADQUIRENTE: 0
+         CODIGO_ADQUIRENTE_BANDEIRA: 0
+           TAXA_CARTAO_ADIANTAMENTO: 0.00
+           Cred_TAXA_PARCELA_CARTAO: NULL
+          Cred_TAXA_PARCELA_REPASSE: NULL
+      Cred_TAXA_CARTAO_ADIANTAMENTO: NULL
+                     Cred_TAXA_FIXA: NULL
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: 0
+*************************** 2. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136517
+                     CODIGO_CLIENTE: 80525
+                       CODIGO_VENDA: 123724
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Pagamento
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: 0000123724\05
+                           DAT_VENC: 2027-04-29
+                              VALOR: 35.98
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: NULL
+                Cred_TIPO_PAGAMENTO: NULL
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: NULL
+         Cred_VALOR_TOTAL_PAGAMENTO: NULL
+               Cred_JUROS_PAGAMENTO: NULL
+                 Cred_DAT_PAGAMENTO: NULL
+      Cred_DAT_VENCIMENTO_PAGAMENTO: NULL
+            Cred_CODIGO_USUARIO_PAG: NULL
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: NULL
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: 5
+                TAXA_PARCELA_CARTAO: 0.00
+               TAXA_PARCELA_REPASSE: 0.00
+                  CODIGO_ADQUIRENTE: 0
+         CODIGO_ADQUIRENTE_BANDEIRA: 0
+           TAXA_CARTAO_ADIANTAMENTO: 0.00
+           Cred_TAXA_PARCELA_CARTAO: NULL
+          Cred_TAXA_PARCELA_REPASSE: NULL
+      Cred_TAXA_CARTAO_ADIANTAMENTO: NULL
+                     Cred_TAXA_FIXA: NULL
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: 0
+*************************** 3. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136516
+                     CODIGO_CLIENTE: 80525
+                       CODIGO_VENDA: 123724
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Pagamento
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: 0000123724\04
+                           DAT_VENC: 2027-03-29
+                              VALOR: 35.98
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: NULL
+                Cred_TIPO_PAGAMENTO: NULL
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: NULL
+         Cred_VALOR_TOTAL_PAGAMENTO: NULL
+               Cred_JUROS_PAGAMENTO: NULL
+                 Cred_DAT_PAGAMENTO: NULL
+      Cred_DAT_VENCIMENTO_PAGAMENTO: NULL
+            Cred_CODIGO_USUARIO_PAG: NULL
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: NULL
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: 4
+                TAXA_PARCELA_CARTAO: 0.00
+               TAXA_PARCELA_REPASSE: 0.00
+                  CODIGO_ADQUIRENTE: 0
+         CODIGO_ADQUIRENTE_BANDEIRA: 0
+           TAXA_CARTAO_ADIANTAMENTO: 0.00
+           Cred_TAXA_PARCELA_CARTAO: NULL
+          Cred_TAXA_PARCELA_REPASSE: NULL
+      Cred_TAXA_CARTAO_ADIANTAMENTO: NULL
+                     Cred_TAXA_FIXA: NULL
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: 0
+*************************** 4. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136515
+                     CODIGO_CLIENTE: 80525
+                       CODIGO_VENDA: 123724
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Pagamento
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: 0000123724\03
+                           DAT_VENC: 2027-02-28
+                              VALOR: 35.98
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: NULL
+                Cred_TIPO_PAGAMENTO: NULL
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: NULL
+         Cred_VALOR_TOTAL_PAGAMENTO: NULL
+               Cred_JUROS_PAGAMENTO: NULL
+                 Cred_DAT_PAGAMENTO: NULL
+      Cred_DAT_VENCIMENTO_PAGAMENTO: NULL
+            Cred_CODIGO_USUARIO_PAG: NULL
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: NULL
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: 3
+                TAXA_PARCELA_CARTAO: 0.00
+               TAXA_PARCELA_REPASSE: 0.00
+                  CODIGO_ADQUIRENTE: 0
+         CODIGO_ADQUIRENTE_BANDEIRA: 0
+           TAXA_CARTAO_ADIANTAMENTO: 0.00
+           Cred_TAXA_PARCELA_CARTAO: NULL
+          Cred_TAXA_PARCELA_REPASSE: NULL
+      Cred_TAXA_CARTAO_ADIANTAMENTO: NULL
+                     Cred_TAXA_FIXA: NULL
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: 0
+*************************** 5. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136514
+                     CODIGO_CLIENTE: 80525
+                       CODIGO_VENDA: 123724
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Pagamento
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: 0000123724\02
+                           DAT_VENC: 2027-01-29
+                              VALOR: 35.98
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: NULL
+                Cred_TIPO_PAGAMENTO: NULL
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: NULL
+         Cred_VALOR_TOTAL_PAGAMENTO: NULL
+               Cred_JUROS_PAGAMENTO: NULL
+                 Cred_DAT_PAGAMENTO: NULL
+      Cred_DAT_VENCIMENTO_PAGAMENTO: NULL
+            Cred_CODIGO_USUARIO_PAG: NULL
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: NULL
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: 2
+                TAXA_PARCELA_CARTAO: 0.00
+               TAXA_PARCELA_REPASSE: 0.00
+                  CODIGO_ADQUIRENTE: 0
+         CODIGO_ADQUIRENTE_BANDEIRA: 0
+           TAXA_CARTAO_ADIANTAMENTO: 0.00
+           Cred_TAXA_PARCELA_CARTAO: NULL
+          Cred_TAXA_PARCELA_REPASSE: NULL
+      Cred_TAXA_CARTAO_ADIANTAMENTO: NULL
+                     Cred_TAXA_FIXA: NULL
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: 0
+*************************** 6. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136513
+                     CODIGO_CLIENTE: 80525
+                       CODIGO_VENDA: 123724
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Pagamento
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: 0000123724\01
+                           DAT_VENC: 2026-12-29
+                              VALOR: 35.98
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: NULL
+                Cred_TIPO_PAGAMENTO: NULL
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: NULL
+         Cred_VALOR_TOTAL_PAGAMENTO: NULL
+               Cred_JUROS_PAGAMENTO: NULL
+                 Cred_DAT_PAGAMENTO: NULL
+      Cred_DAT_VENCIMENTO_PAGAMENTO: NULL
+            Cred_CODIGO_USUARIO_PAG: NULL
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: NULL
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: 1
+                TAXA_PARCELA_CARTAO: 0.00
+               TAXA_PARCELA_REPASSE: 0.00
+                  CODIGO_ADQUIRENTE: 0
+         CODIGO_ADQUIRENTE_BANDEIRA: 0
+           TAXA_CARTAO_ADIANTAMENTO: 0.00
+           Cred_TAXA_PARCELA_CARTAO: NULL
+          Cred_TAXA_PARCELA_REPASSE: NULL
+      Cred_TAXA_CARTAO_ADIANTAMENTO: NULL
+                     Cred_TAXA_FIXA: NULL
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: 0
+*************************** 7. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136493
+                     CODIGO_CLIENTE: 79221
+                       CODIGO_VENDA: 0
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Gerada Parcial
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: DAE000013176\01
+                           DAT_VENC: 2026-11-12
+                              VALOR: 1278.84
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: NULL
+                Cred_TIPO_PAGAMENTO: NULL
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: NULL
+         Cred_VALOR_TOTAL_PAGAMENTO: NULL
+               Cred_JUROS_PAGAMENTO: NULL
+                 Cred_DAT_PAGAMENTO: NULL
+      Cred_DAT_VENCIMENTO_PAGAMENTO: NULL
+            Cred_CODIGO_USUARIO_PAG: NULL
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: 13176
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: 136276
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: NULL
+                TAXA_PARCELA_CARTAO: NULL
+               TAXA_PARCELA_REPASSE: NULL
+                  CODIGO_ADQUIRENTE: NULL
+         CODIGO_ADQUIRENTE_BANDEIRA: NULL
+           TAXA_CARTAO_ADIANTAMENTO: NULL
+           Cred_TAXA_PARCELA_CARTAO: NULL
+          Cred_TAXA_PARCELA_REPASSE: NULL
+      Cred_TAXA_CARTAO_ADIANTAMENTO: NULL
+                     Cred_TAXA_FIXA: NULL
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: NULL
+*************************** 8. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136489
+                     CODIGO_CLIENTE: 17
+                       CODIGO_VENDA: 0
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Gerada Parcial
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: DAE000013177\01
+                           DAT_VENC: 2026-11-11
+                              VALOR: 159.00
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: NULL
+                Cred_TIPO_PAGAMENTO: NULL
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: NULL
+         Cred_VALOR_TOTAL_PAGAMENTO: NULL
+               Cred_JUROS_PAGAMENTO: NULL
+                 Cred_DAT_PAGAMENTO: NULL
+      Cred_DAT_VENCIMENTO_PAGAMENTO: NULL
+            Cred_CODIGO_USUARIO_PAG: NULL
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: 13177
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: 136331
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: NULL
+                TAXA_PARCELA_CARTAO: NULL
+               TAXA_PARCELA_REPASSE: NULL
+                  CODIGO_ADQUIRENTE: NULL
+         CODIGO_ADQUIRENTE_BANDEIRA: NULL
+           TAXA_CARTAO_ADIANTAMENTO: NULL
+           Cred_TAXA_PARCELA_CARTAO: NULL
+          Cred_TAXA_PARCELA_REPASSE: NULL
+      Cred_TAXA_CARTAO_ADIANTAMENTO: NULL
+                     Cred_TAXA_FIXA: NULL
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: NULL
+*************************** 9. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136402
+                     CODIGO_CLIENTE: 68463
+                       CODIGO_VENDA: 0
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Acordo
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: AE000013178\01
+                           DAT_VENC: 2026-10-31
+                              VALOR: 260.00
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: 1
+                Cred_TIPO_PAGAMENTO: TRANSFERÊNCIA
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: 1
+         Cred_VALOR_TOTAL_PAGAMENTO: 260.00
+               Cred_JUROS_PAGAMENTO: 0.00
+                 Cred_DAT_PAGAMENTO: 2026-11-03
+      Cred_DAT_VENCIMENTO_PAGAMENTO: 2026-11-03
+            Cred_CODIGO_USUARIO_PAG: 1
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: 13178
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: NULL
+                TAXA_PARCELA_CARTAO: NULL
+               TAXA_PARCELA_REPASSE: NULL
+                  CODIGO_ADQUIRENTE: NULL
+         CODIGO_ADQUIRENTE_BANDEIRA: NULL
+           TAXA_CARTAO_ADIANTAMENTO: NULL
+           Cred_TAXA_PARCELA_CARTAO: 0.00
+          Cred_TAXA_PARCELA_REPASSE: 0.00
+      Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+                     Cred_TAXA_FIXA: 0.00
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: NULL
+*************************** 10. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136379
+                     CODIGO_CLIENTE: 68463
+                       CODIGO_VENDA: 0
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Gerada Parcial
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: DDAE000013175\01
+                           DAT_VENC: 2026-08-31
+                              VALOR: 199.00
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: 1
+                Cred_TIPO_PAGAMENTO: TRANSFERÊNCIA
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: 1
+         Cred_VALOR_TOTAL_PAGAMENTO: 199.00
+               Cred_JUROS_PAGAMENTO: 0.00
+                 Cred_DAT_PAGAMENTO: 2026-09-21
+      Cred_DAT_VENCIMENTO_PAGAMENTO: 2026-09-21
+            Cred_CODIGO_USUARIO_PAG: 1
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: 13175
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: 136355
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: NULL
+                TAXA_PARCELA_CARTAO: NULL
+               TAXA_PARCELA_REPASSE: NULL
+                  CODIGO_ADQUIRENTE: NULL
+         CODIGO_ADQUIRENTE_BANDEIRA: NULL
+           TAXA_CARTAO_ADIANTAMENTO: NULL
+           Cred_TAXA_PARCELA_CARTAO: 0.00
+          Cred_TAXA_PARCELA_REPASSE: 0.00
+      Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+                     Cred_TAXA_FIXA: 0.00
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: NULL
+*************************** 11. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136356
+                     CODIGO_CLIENTE: 17
+                       CODIGO_VENDA: 0
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Gerada Parcial
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: DAE000013174\01
+                           DAT_VENC: 2026-08-15
+                              VALOR: 149.00
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: 1
+                Cred_TIPO_PAGAMENTO: TRANSFERÊNCIA
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: 1
+         Cred_VALOR_TOTAL_PAGAMENTO: 149.00
+               Cred_JUROS_PAGAMENTO: 0.00
+                 Cred_DAT_PAGAMENTO: 2026-10-02
+      Cred_DAT_VENCIMENTO_PAGAMENTO: 2026-10-02
+            Cred_CODIGO_USUARIO_PAG: 1
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: 13174
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: 136155
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: NULL
+                TAXA_PARCELA_CARTAO: NULL
+               TAXA_PARCELA_REPASSE: NULL
+                  CODIGO_ADQUIRENTE: NULL
+         CODIGO_ADQUIRENTE_BANDEIRA: NULL
+           TAXA_CARTAO_ADIANTAMENTO: NULL
+           Cred_TAXA_PARCELA_CARTAO: 0.00
+          Cred_TAXA_PARCELA_REPASSE: 0.00
+      Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+                     Cred_TAXA_FIXA: 0.00
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: NULL
+*************************** 12. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136355
+                     CODIGO_CLIENTE: 68463
+                       CODIGO_VENDA: 0
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Gerada Parcial
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: DAE000013175\01
+                           DAT_VENC: 2026-08-15
+                              VALOR: 499.00
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: 1
+                Cred_TIPO_PAGAMENTO: TRANSFERÊNCIA
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: 1
+         Cred_VALOR_TOTAL_PAGAMENTO: 300.00
+               Cred_JUROS_PAGAMENTO: 0.00
+                 Cred_DAT_PAGAMENTO: 2026-08-31
+      Cred_DAT_VENCIMENTO_PAGAMENTO: 2026-08-31
+            Cred_CODIGO_USUARIO_PAG: 1
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: 13175
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: 136252
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: NULL
+                TAXA_PARCELA_CARTAO: NULL
+               TAXA_PARCELA_REPASSE: NULL
+                  CODIGO_ADQUIRENTE: NULL
+         CODIGO_ADQUIRENTE_BANDEIRA: NULL
+           TAXA_CARTAO_ADIANTAMENTO: NULL
+           Cred_TAXA_PARCELA_CARTAO: 0.00
+          Cred_TAXA_PARCELA_REPASSE: 0.00
+      Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+                     Cred_TAXA_FIXA: 0.00
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: NULL
+*************************** 13. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136352
+                     CODIGO_CLIENTE: 17
+                       CODIGO_VENDA: 0
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Gerada Parcial
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: DAE000013174\01
+                           DAT_VENC: 2026-08-12
+                              VALOR: 149.00
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: 1
+                Cred_TIPO_PAGAMENTO: TRANSFERÊNCIA
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: 1
+         Cred_VALOR_TOTAL_PAGAMENTO: 149.00
+               Cred_JUROS_PAGAMENTO: 0.00
+                 Cred_DAT_PAGAMENTO: 2026-10-02
+      Cred_DAT_VENCIMENTO_PAGAMENTO: 2026-10-02
+            Cred_CODIGO_USUARIO_PAG: 1
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: 13174
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: 136154
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: NULL
+                TAXA_PARCELA_CARTAO: NULL
+               TAXA_PARCELA_REPASSE: NULL
+                  CODIGO_ADQUIRENTE: NULL
+         CODIGO_ADQUIRENTE_BANDEIRA: NULL
+           TAXA_CARTAO_ADIANTAMENTO: NULL
+           Cred_TAXA_PARCELA_CARTAO: 0.00
+          Cred_TAXA_PARCELA_REPASSE: 0.00
+      Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+                     Cred_TAXA_FIXA: 0.00
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: NULL
+*************************** 14. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136332
+                     CODIGO_CLIENTE: 17
+                       CODIGO_VENDA: 0
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Acordo
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: AE000013177\01
+                           DAT_VENC: 2026-11-02
+                              VALOR: 190.00
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: NULL
+                Cred_TIPO_PAGAMENTO: NULL
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: NULL
+         Cred_VALOR_TOTAL_PAGAMENTO: NULL
+               Cred_JUROS_PAGAMENTO: NULL
+                 Cred_DAT_PAGAMENTO: NULL
+      Cred_DAT_VENCIMENTO_PAGAMENTO: NULL
+            Cred_CODIGO_USUARIO_PAG: NULL
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: 13177
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: NULL
+                TAXA_PARCELA_CARTAO: NULL
+               TAXA_PARCELA_REPASSE: NULL
+                  CODIGO_ADQUIRENTE: NULL
+         CODIGO_ADQUIRENTE_BANDEIRA: NULL
+           TAXA_CARTAO_ADIANTAMENTO: NULL
+           Cred_TAXA_PARCELA_CARTAO: NULL
+          Cred_TAXA_PARCELA_REPASSE: NULL
+      Cred_TAXA_CARTAO_ADIANTAMENTO: NULL
+                     Cred_TAXA_FIXA: NULL
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: NULL
+*************************** 15. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136331
+                     CODIGO_CLIENTE: 17
+                       CODIGO_VENDA: 0
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Acordo
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: AE000013177\01
+                           DAT_VENC: 2026-10-01
+                              VALOR: 359.00
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: 1
+                Cred_TIPO_PAGAMENTO: DINHEIRO
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: 1
+         Cred_VALOR_TOTAL_PAGAMENTO: 200.00
+               Cred_JUROS_PAGAMENTO: 0.00
+                 Cred_DAT_PAGAMENTO: 2026-11-11
+      Cred_DAT_VENCIMENTO_PAGAMENTO: 2026-11-11
+            Cred_CODIGO_USUARIO_PAG: 1
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: 13177
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: NULL
+                TAXA_PARCELA_CARTAO: NULL
+               TAXA_PARCELA_REPASSE: NULL
+                  CODIGO_ADQUIRENTE: NULL
+         CODIGO_ADQUIRENTE_BANDEIRA: NULL
+           TAXA_CARTAO_ADIANTAMENTO: NULL
+           Cred_TAXA_PARCELA_CARTAO: 0.00
+          Cred_TAXA_PARCELA_REPASSE: 0.00
+      Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+                     Cred_TAXA_FIXA: 0.00
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: NULL
+*************************** 16. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136330
+                     CODIGO_CLIENTE: 17
+                       CODIGO_VENDA: 123539
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Pagamento
+                           BANDEIRA: Loja
+                   NUMERO_DOCUMENTO: 0000123539\01
+                           DAT_VENC: 2026-08-29
+                              VALOR: 339.80
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: 1
+                Cred_TIPO_PAGAMENTO: Acordo
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: AE000013177\01
+         Cred_VALOR_TOTAL_PAGAMENTO: 339.80
+               Cred_JUROS_PAGAMENTO: 0.00
+                 Cred_DAT_PAGAMENTO: 2026-07-30
+      Cred_DAT_VENCIMENTO_PAGAMENTO: 2026-10-01
+            Cred_CODIGO_USUARIO_PAG: 1
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: NULL
+                 Cred_CODIGO_ACORDO: 13177
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: 1
+                TAXA_PARCELA_CARTAO: 0.00
+               TAXA_PARCELA_REPASSE: 0.00
+                  CODIGO_ADQUIRENTE: 1
+         CODIGO_ADQUIRENTE_BANDEIRA: 1
+           TAXA_CARTAO_ADIANTAMENTO: 0.00
+           Cred_TAXA_PARCELA_CARTAO: NULL
+          Cred_TAXA_PARCELA_REPASSE: NULL
+      Cred_TAXA_CARTAO_ADIANTAMENTO: NULL
+                     Cred_TAXA_FIXA: NULL
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: 0
+*************************** 17. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136296
+                     CODIGO_CLIENTE: 17
+                       CODIGO_VENDA: 123507
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Pagamento
+                           BANDEIRA: Loja
+                   NUMERO_DOCUMENTO: 0000123507\01
+                           DAT_VENC: 2026-10-01
+                              VALOR: 209.50
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: 1
+                Cred_TIPO_PAGAMENTO: Acordo
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: AE000013177\01
+         Cred_VALOR_TOTAL_PAGAMENTO: 209.50
+               Cred_JUROS_PAGAMENTO: 0.00
+                 Cred_DAT_PAGAMENTO: 2026-07-30
+      Cred_DAT_VENCIMENTO_PAGAMENTO: 2026-10-01
+            Cred_CODIGO_USUARIO_PAG: 1
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: NULL
+                 Cred_CODIGO_ACORDO: 13177
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: 1
+                TAXA_PARCELA_CARTAO: 0.00
+               TAXA_PARCELA_REPASSE: 0.00
+                  CODIGO_ADQUIRENTE: 1
+         CODIGO_ADQUIRENTE_BANDEIRA: 1
+           TAXA_CARTAO_ADIANTAMENTO: 0.00
+           Cred_TAXA_PARCELA_CARTAO: NULL
+          Cred_TAXA_PARCELA_REPASSE: NULL
+      Cred_TAXA_CARTAO_ADIANTAMENTO: NULL
+                     Cred_TAXA_FIXA: NULL
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: 0
+*************************** 18. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136295
+                     CODIGO_CLIENTE: 17
+                       CODIGO_VENDA: 123507
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Pagamento
+                           BANDEIRA: Loja
+                   NUMERO_DOCUMENTO: 0000123507\01
+                           DAT_VENC: 2026-09-01
+                              VALOR: 350.00
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: 1
+                Cred_TIPO_PAGAMENTO: TRANSFERÊNCIA
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: 1
+         Cred_VALOR_TOTAL_PAGAMENTO: 350.00
+               Cred_JUROS_PAGAMENTO: 0.00
+                 Cred_DAT_PAGAMENTO: 2026-10-02
+      Cred_DAT_VENCIMENTO_PAGAMENTO: 2026-10-02
+            Cred_CODIGO_USUARIO_PAG: 1
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: NULL
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: 1
+                TAXA_PARCELA_CARTAO: 0.00
+               TAXA_PARCELA_REPASSE: 0.00
+                  CODIGO_ADQUIRENTE: 1
+         CODIGO_ADQUIRENTE_BANDEIRA: 1
+           TAXA_CARTAO_ADIANTAMENTO: 0.00
+           Cred_TAXA_PARCELA_CARTAO: 0.00
+          Cred_TAXA_PARCELA_REPASSE: 0.00
+      Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+                     Cred_TAXA_FIXA: 0.00
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: 0
+*************************** 19. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136276
+                     CODIGO_CLIENTE: 79221
+                       CODIGO_VENDA: 0
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Acordo
+                           BANDEIRA: NULL
+                   NUMERO_DOCUMENTO: AE000013176\01
+                           DAT_VENC: 2026-07-10
+                              VALOR: 1365.00
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: 1
+                Cred_TIPO_PAGAMENTO: TRANSFERÊNCIA
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: 1
+         Cred_VALOR_TOTAL_PAGAMENTO: 200.00
+               Cred_JUROS_PAGAMENTO: 113.84
+                 Cred_DAT_PAGAMENTO: 2026-11-12
+      Cred_DAT_VENCIMENTO_PAGAMENTO: 2026-11-12
+            Cred_CODIGO_USUARIO_PAG: 1
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: 13176
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: NULL
+                TAXA_PARCELA_CARTAO: NULL
+               TAXA_PARCELA_REPASSE: NULL
+                  CODIGO_ADQUIRENTE: NULL
+         CODIGO_ADQUIRENTE_BANDEIRA: NULL
+           TAXA_CARTAO_ADIANTAMENTO: NULL
+           Cred_TAXA_PARCELA_CARTAO: 0.00
+          Cred_TAXA_PARCELA_REPASSE: 0.00
+      Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+                     Cred_TAXA_FIXA: 0.00
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: NULL
+*************************** 20. row ***************************
+                               LOJA: 1
+                          COD_CAIXA: 1
+                             CODIGO: 136267
+                     CODIGO_CLIENTE: 55226
+                       CODIGO_VENDA: 123495
+                  CODIGO_AUTORIZADO: NULL
+                    TIPO_FORMA_PGTO: CREDIÁRIO
+                     TIPO_MOVIMENTO: Pagamento
+                           BANDEIRA: Loja
+                   NUMERO_DOCUMENTO: 0000123495\01
+                           DAT_VENC: 2026-08-09
+                              VALOR: 141.90
+                              JUROS: NULL
+                           DESCONTO: NULL
+                     CODIGO_USUARIO: 1
+           Cred_COD_CAIXA_PAGAMENTO: 1
+                Cred_TIPO_PAGAMENTO: TRANSFERÊNCIA
+            Cred_BANDEIRA_PAGAMENTO: NULL
+           Cred_N_PARCELA_PAGAMENTO: 1
+         Cred_VALOR_TOTAL_PAGAMENTO: 141.90
+               Cred_JUROS_PAGAMENTO: 0.00
+                 Cred_DAT_PAGAMENTO: 2026-09-08
+      Cred_DAT_VENCIMENTO_PAGAMENTO: 2026-09-08
+            Cred_CODIGO_USUARIO_PAG: 1
+                 Cred_DATA_GER_REST: NULL
+               Cred_DATA_DESF_BAIXA: NULL
+     Cred_CODIGO_USUARIO_DESF_BAIXA: NULL
+                 Cred_DATA_PAG_DESF: NULL
+                 Cred_VAL_PAGO_DESF: NULL
+             Cred_STATUS_PARGAMENTO: NULL
+                  CODIGO_VLPRESENTE: NULL
+                     CODIGO_CREDITO: NULL
+                Cred_CODIGO_CREDITO: NULL
+             Cred_CODIGO_VLPRESENTE: NULL
+                      CODIGO_BRINDE: NULL
+                 Cred_CODIGO_BRINDE: NULL
+           Cred_TIPO_PAGAMENTO_DESF: NULL
+                      CODIGO_ACORDO: NULL
+                 Cred_CODIGO_ACORDO: NULL
+                 CODIGO_PAI_PARCIAL: NULL
+                N_PARCELA_PAGAMENTO: NULL
+            VALOR_PARCELA_S_REPASSE: NULL
+                            PARCELA: 1
+                TAXA_PARCELA_CARTAO: 0.00
+               TAXA_PARCELA_REPASSE: 0.00
+                  CODIGO_ADQUIRENTE: 1
+         CODIGO_ADQUIRENTE_BANDEIRA: 1
+           TAXA_CARTAO_ADIANTAMENTO: 0.00
+           Cred_TAXA_PARCELA_CARTAO: 0.00
+          Cred_TAXA_PARCELA_REPASSE: 0.00
+      Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+                     Cred_TAXA_FIXA: 0.00
+Cred_FLAG_FORMA_PAGAMENTO_PARCELADO: NULL
+                          TAXA_FIXA: 0
+
+==================================================================
+== 3f) CREDIARIO: 40 mais recentes, colunas principais
+==================================================================
++--------+----------------+--------------+----------------+------------------+------------+---------+---------+--------------------+----------------------------+---------------------+--------------------------+---------------+--------------------+--------------------+
+| CODIGO | CODIGO_CLIENTE | CODIGO_VENDA | TIPO_MOVIMENTO | NUMERO_DOCUMENTO | DAT_VENC   | VALOR   | PARCELA | Cred_DAT_PAGAMENTO | Cred_VALOR_TOTAL_PAGAMENTO | Cred_TIPO_PAGAMENTO | Cred_COD_CAIXA_PAGAMENTO | CODIGO_ACORDO | Cred_CODIGO_ACORDO | CODIGO_PAI_PARCIAL |
++--------+----------------+--------------+----------------+------------------+------------+---------+---------+--------------------+----------------------------+---------------------+--------------------------+---------------+--------------------+--------------------+
+| 136519 |          80525 | 123726       | Pagamento      | 0000123726\01    | 2026-12-30 |   20.00 |       1 | NULL               |                       NULL | NULL                |                     NULL | NULL          | NULL               |               NULL |
+| 136517 |          80525 | 123724       | Pagamento      | 0000123724\05    | 2027-04-29 |   35.98 |       5 | NULL               |                       NULL | NULL                |                     NULL | NULL          | NULL               |               NULL |
+| 136516 |          80525 | 123724       | Pagamento      | 0000123724\04    | 2027-03-29 |   35.98 |       4 | NULL               |                       NULL | NULL                |                     NULL | NULL          | NULL               |               NULL |
+| 136515 |          80525 | 123724       | Pagamento      | 0000123724\03    | 2027-02-28 |   35.98 |       3 | NULL               |                       NULL | NULL                |                     NULL | NULL          | NULL               |               NULL |
+| 136514 |          80525 | 123724       | Pagamento      | 0000123724\02    | 2027-01-29 |   35.98 |       2 | NULL               |                       NULL | NULL                |                     NULL | NULL          | NULL               |               NULL |
+| 136513 |          80525 | 123724       | Pagamento      | 0000123724\01    | 2026-12-29 |   35.98 |       1 | NULL               |                       NULL | NULL                |                     NULL | NULL          | NULL               |               NULL |
+| 136493 |          79221 | 0            | Gerada Parcial | DAE000013176\01  | 2026-11-12 | 1278.84 |    NULL | NULL               |                       NULL | NULL                |                     NULL | 13176         | NULL               |             136276 |
+| 136489 |             17 | 0            | Gerada Parcial | DAE000013177\01  | 2026-11-11 |  159.00 |    NULL | NULL               |                       NULL | NULL                |                     NULL | 13177         | NULL               |             136331 |
+| 136402 |          68463 | 0            | Acordo         | AE000013178\01   | 2026-10-31 |  260.00 |    NULL | 2026-11-03         |                     260.00 | TRANSFERÊNCIA       |                        1 | 13178         | NULL               |               NULL |
+| 136379 |          68463 | 0            | Gerada Parcial | DDAE000013175\01 | 2026-08-31 |  199.00 |    NULL | 2026-09-21         |                     199.00 | TRANSFERÊNCIA       |                        1 | 13175         | NULL               |             136355 |
+| 136356 |             17 | 0            | Gerada Parcial | DAE000013174\01  | 2026-08-15 |  149.00 |    NULL | 2026-10-02         |                     149.00 | TRANSFERÊNCIA       |                        1 | 13174         | NULL               |             136155 |
+| 136355 |          68463 | 0            | Gerada Parcial | DAE000013175\01  | 2026-08-15 |  499.00 |    NULL | 2026-08-31         |                     300.00 | TRANSFERÊNCIA       |                        1 | 13175         | NULL               |             136252 |
+| 136352 |             17 | 0            | Gerada Parcial | DAE000013174\01  | 2026-08-12 |  149.00 |    NULL | 2026-10-02         |                     149.00 | TRANSFERÊNCIA       |                        1 | 13174         | NULL               |             136154 |
+| 136332 |             17 | 0            | Acordo         | AE000013177\01   | 2026-11-02 |  190.00 |    NULL | NULL               |                       NULL | NULL                |                     NULL | 13177         | NULL               |               NULL |
+| 136331 |             17 | 0            | Acordo         | AE000013177\01   | 2026-10-01 |  359.00 |    NULL | 2026-11-11         |                     200.00 | DINHEIRO            |                        1 | 13177         | NULL               |               NULL |
+| 136330 |             17 | 123539       | Pagamento      | 0000123539\01    | 2026-08-29 |  339.80 |       1 | 2026-07-30         |                     339.80 | Acordo              |                        1 | NULL          | 13177              |               NULL |
+| 136296 |             17 | 123507       | Pagamento      | 0000123507\01    | 2026-10-01 |  209.50 |       1 | 2026-07-30         |                     209.50 | Acordo              |                        1 | NULL          | 13177              |               NULL |
+| 136295 |             17 | 123507       | Pagamento      | 0000123507\01    | 2026-09-01 |  350.00 |       1 | 2026-10-02         |                     350.00 | TRANSFERÊNCIA       |                        1 | NULL          | NULL               |               NULL |
+| 136276 |          79221 | 0            | Acordo         | AE000013176\01   | 2026-07-10 | 1365.00 |    NULL | 2026-11-12         |                     200.00 | TRANSFERÊNCIA       |                        1 | 13176         | NULL               |               NULL |
+| 136267 |          55226 | 123495       | Pagamento      | 0000123495\01    | 2026-08-09 |  141.90 |       1 | 2026-09-08         |                     141.90 | TRANSFERÊNCIA       |                        1 | NULL          | NULL               |               NULL |
+| 136252 |          68463 | 0            | Acordo         | AE000013175\01   | 2026-07-31 |  799.00 |    NULL | 2026-08-15         |                     300.00 | TRANSFERÊNCIA       |                        1 | 13175         | NULL               |               NULL |
+| 136155 |             17 | 0            | Acordo         | AE000013174\01   | 2026-08-06 |  349.00 |    NULL | 2026-08-15         |                     200.00 | TRANSFERÊNCIA       |                        1 | 13174         | NULL               |               NULL |
+| 136154 |             17 | 0            | Acordo         | AE000013174\01   | 2026-07-06 |  349.00 |    NULL | 2026-08-12         |                     200.00 | TRANSFERÊNCIA       |                        1 | 13174         | NULL               |               NULL |
+| 136153 |             17 | 123356       | Gerada Parcial | D0000123356\01   | 2026-07-05 |   89.70 |    NULL | 2026-06-05         |                      89.70 | Acordo              |                        1 | NULL          | 13174              |             136150 |
+| 136152 |             17 | 123242       | Pagamento      | 0000123242\01    | 2026-07-05 |   39.80 |       1 | 2026-06-05         |                      39.80 | Acordo              |                        1 | NULL          | 13174              |               NULL |
+| 136151 |             17 | 122894       | Pagamento      | 0000122894\01    | 2026-07-05 |  409.30 |       1 | 2026-06-05         |                     409.30 | Acordo              |                        1 | NULL          | 13174              |               NULL |
+| 136150 |             17 | 123356       | Pagamento      | 0000123356\01    | 2026-07-05 |  389.70 |       1 | 2026-06-05         |                     300.00 | DINHEIRO            |                        1 | NULL          | NULL               |               NULL |
+| 136086 |          68463 | 0            | Acordo         | AE000013173\01   | 2026-05-27 |  432.00 |    NULL | 2026-07-06         |                     432.00 | TRANSFERÊNCIA       |                        1 | 13173         | NULL               |               NULL |
+| 135978 |          68463 | 0            | Acordo         | AE000013172\01   | 2026-05-31 |  309.00 |    NULL | 2026-07-06         |                     309.00 | TRANSFERÊNCIA       |                        1 | 13172         | NULL               |               NULL |
+| 135879 |             17 | 123121       | Pagamento      | 0000123121\01    | 2026-05-10 |   59.90 |       1 | 2026-06-05         |                      59.90 | Acordo              |                        1 | NULL          | 13174              |               NULL |
+| 135878 |             34 | 123116       | Pagamento      | 0000123116\01    | 2026-05-10 |  179.70 |       1 | 2026-05-29         |                     179.70 | C. CREDITO          |                        1 | NULL          | NULL               |               NULL |
+| 135869 |             17 | 122622       | Gerada Parcial | D0000122622\01   | 2026-04-09 |   50.00 |    NULL | 2026-06-05         |                      50.00 | Acordo              |                        1 | NULL          | 13174              |             135393 |
+| 135849 |             34 | 123108       | Pagamento      | 0000123108\01    | 2026-05-31 |  679.30 |       1 | 2026-05-29         |                     679.30 | C. CREDITO          |                        1 | NULL          | NULL               |               NULL |
+| 135831 |          68463 | 0            | Gerada Parcial | DAE000013170\01  | 2026-04-02 |  106.60 |    NULL | 2026-05-05         |                     106.60 | TRANSFERÊNCIA       |                        1 | 13170         | NULL               |             135442 |
+| 135723 |             14 | 122867       | Pagamento      | 0000122867\01    | 2026-03-29 |  169.90 |       1 | 2026-04-26         |                     169.90 | TRANSFERÊNCIA       |                        1 | NULL          | NULL               |               NULL |
+| 135698 |             34 | 120870       | Gerada Parcial | D0000120870\06   | 2026-02-28 |  128.69 |    NULL | 2026-02-28         |                     128.69 | C. CREDITO          |                        1 | NULL          | NULL               |             133610 |
+| 135574 |             17 | 0            | Gerada Parcial | DAE000013158\01  | 2026-02-04 |   13.90 |    NULL | 2026-05-08         |                      13.90 | BOLETO              |                        1 | 13158         | NULL               |             133525 |
+| 135489 |             34 | 120870       | Gerada Parcial | D0000120870\05   | 2026-01-30 |  252.46 |    NULL | 2026-02-22         |                     252.46 | TRANSFERÊNCIA       |                        1 | NULL          | NULL               |             133609 |
+| 135460 |          68463 | 0            | Acordo         | AE000013171\01   | 2026-01-31 |  160.00 |    NULL | 2026-05-05         |                     160.00 | TRANSFERÊNCIA       |                        1 | 13171         | NULL               |               NULL |
+| 135442 |          68463 | 0            | Acordo         | AE000013170\01   | 2026-01-30 |  606.60 |    NULL | 2026-04-02         |                     500.00 | TRANSFERÊNCIA       |                        1 | 13170         | NULL               |               NULL |
++--------+----------------+--------------+----------------+------------------+------------+---------+---------+--------------------+----------------------------+---------------------+--------------------------+---------------+--------------------+--------------------+
+
+==================================================================
+== 3g) CREDIARIO aberto x STATUS_VENDA da venda
+==================================================================
++--------------+--------+----------+--------------+--------------------------------+
+| STATUS_VENDA | aberto | COUNT(*) | SUM(f.VALOR) | COUNT(DISTINCT f.CODIGO_VENDA) |
++--------------+--------+----------+--------------+--------------------------------+
+| NULL         |      0 |      487 |    165337.85 |                              1 |
+| NULL         |      1 |       10 |      3210.47 |                              1 |
+| Cancelado    |      0 |        7 |       684.20 |                              6 |
+| Cancelado    |      1 |       97 |     15607.70 |                             78 |
+| Finalizado   |      0 |     1632 |    247550.51 |                           1102 |
+| Finalizado   |      1 |        7 |       229.10 |                              3 |
++--------------+--------+----------+--------------+--------------------------------+
+
+==================================================================
+== 3h) CREDIARIO aberto REAL (venda nao cancelada ou acordo/parcial com CODIGO_VENDA=0)
+==================================================================
++--------+----------------+--------------+----------------+------------------+------------+---------+---------------+--------------------+--------------+------------+--------------------+
+| CODIGO | CODIGO_CLIENTE | CODIGO_VENDA | TIPO_MOVIMENTO | NUMERO_DOCUMENTO | DAT_VENC   | VALOR   | CODIGO_ACORDO | CODIGO_PAI_PARCIAL | STATUS_VENDA | data_venda | ja_no_sistema_novo |
++--------+----------------+--------------+----------------+------------------+------------+---------+---------------+--------------------+--------------+------------+--------------------+
+|  39995 |             65 | 0            | Acordo         | AE000007087\01   | 2023-11-02 |  400.00 | 7087          |               NULL | NULL         | NULL       |                  0 |
+|  39996 |             65 | 0            | Acordo         | AE000007087\01   | 2023-12-02 |  235.49 | 7087          |               NULL | NULL         | NULL       |                  0 |
+| 106006 |           4377 | 0            | Acordo         | AE000012108\01   | 2024-02-12 |  247.60 | 12108         |               NULL | NULL         | NULL       |                  0 |
+| 106007 |           4377 | 0            | Acordo         | AE000012108\01   | 2024-02-23 |  247.60 | 12108         |               NULL | NULL         | NULL       |                  0 |
+| 124549 |             65 | 0            | Gerada Parcial | DDA0000003074\07 | 2024-08-04 |   24.20 | 3074          |              55726 | NULL         | NULL       |                  0 |
+| 129351 |             65 | 0            | Gerada Parcial | DDA0000003074\08 | 2025-01-08 |  127.74 | 3074          |              66876 | NULL         | NULL       |                  0 |
+| 132013 |             65 | 0            | Gerada Parcial | DAE000007087\01  | 2025-03-09 |  300.00 | 7087          |              39994 | NULL         | NULL       |                  0 |
+| 134797 |           5473 | 120547       | Pagamento      | 0000120547\01    | 2025-11-26 |   29.20 | NULL          |               NULL | Finalizado   | 2025-10-27 |                  0 |
+| 136332 |             17 | 0            | Acordo         | AE000013177\01   | 2026-11-02 |  190.00 | 13177         |               NULL | NULL         | NULL       |                  0 |
+| 136489 |             17 | 0            | Gerada Parcial | DAE000013177\01  | 2026-11-11 |  159.00 | 13177         |             136331 | NULL         | NULL       |                  0 |
+| 136493 |          79221 | 0            | Gerada Parcial | DAE000013176\01  | 2026-11-12 | 1278.84 | 13176         |             136276 | NULL         | NULL       |                  0 |
+| 136513 |          80525 | 123724       | Pagamento      | 0000123724\01    | 2026-12-29 |   35.98 | NULL          |               NULL | Finalizado   | 2026-11-27 |                  1 |
+| 136519 |          80525 | 123726       | Pagamento      | 0000123726\01    | 2026-12-30 |   20.00 | NULL          |               NULL | Finalizado   | 2026-11-30 |                  1 |
+| 136514 |          80525 | 123724       | Pagamento      | 0000123724\02    | 2027-01-29 |   35.98 | NULL          |               NULL | Finalizado   | 2026-11-27 |                  1 |
+| 136515 |          80525 | 123724       | Pagamento      | 0000123724\03    | 2027-02-28 |   35.98 | NULL          |               NULL | Finalizado   | 2026-11-27 |                  1 |
+| 136516 |          80525 | 123724       | Pagamento      | 0000123724\04    | 2027-03-29 |   35.98 | NULL          |               NULL | Finalizado   | 2026-11-27 |                  1 |
+| 136517 |          80525 | 123724       | Pagamento      | 0000123724\05    | 2027-04-29 |   35.98 | NULL          |               NULL | Finalizado   | 2026-11-27 |                  1 |
++--------+----------------+--------------+----------------+------------------+------------+---------+---------------+--------------------+--------------+------------+--------------------+
++-----+---------+----------+-----------------+-----------------+
+| qtd | soma    | clientes | MIN(f.DAT_VENC) | MAX(f.DAT_VENC) |
++-----+---------+----------+-----------------+-----------------+
+|  11 | 3239.67 |        5 | 2023-11-02      | 2026-11-12      |
++-----+---------+----------+-----------------+-----------------+
+
+==================================================================
+== 3i) Abertos de vendas CANCELADAS por ano da venda (provavel lixo, nao mostrar)
+==================================================================
++------+----------+--------------+
+| ano  | COUNT(*) | SUM(f.VALOR) |
++------+----------+--------------+
+| 2021 |       52 |      6258.55 |
+| 2022 |       32 |      5802.09 |
+| 2023 |        7 |      1811.96 |
+| 2024 |        3 |      1265.40 |
+| 2025 |        3 |       469.70 |
++------+----------+--------------+
+
+==================================================================
+== 4) forma_pagamento_crediario_parcelado
+==================================================================
++----------------------+----------+-----------------+--------------------+--------------------+
+| Cred_TIPO_FORMA_PGTO | COUNT(*) | SUM(Cred_VALOR) | MIN(Cred_DAT_VENC) | MAX(Cred_DAT_VENC) |
++----------------------+----------+-----------------+--------------------+--------------------+
+| BOLETO               |      168 |        24704.82 | 2021-08-15         | 2026-05-08         |
+| C. CREDITO           |       53 |        10159.05 | 2021-06-21         | 2026-07-28         |
+| C. DEBITO            |        3 |          244.90 | 2021-08-12         | 2022-02-26         |
+| DEPÓSITO             |      153 |        14795.72 | 2021-04-15         | 2024-06-01         |
+| DINHEIRO             |      350 |        42793.69 | 2021-04-13         | 2026-11-11         |
+| TRANSFERÊNCIA        |     1090 |       144762.34 | 2021-04-13         | 2026-11-12         |
++----------------------+----------+-----------------+--------------------+--------------------+
++-------------------+---------------------+--------------+----------+
+| Cred_CODIGO_VENDA | Cred_CODIGO_CLIENTE | Cred_PARCELA | COUNT(*) |
++-------------------+---------------------+--------------+----------+
+|                 0 |                   0 |            1 |     1815 |
+|                 0 |                   0 |            2 |        1 |
+|                 0 |                   0 |            3 |        1 |
++-------------------+---------------------+--------------+----------+
+Ligacao: Cred_CODIGO_FORMA_PAGAMENTO = forma_pagamento_venda.CODIGO (linha CREDIARIO baixada)
++-------+-----------+-----------------+------------+-------------+----------------------+-----------------+
+| total | casou_fpv | casou_crediario | tipo_igual | valor_igual | datvenc_igual_datpag | ligada_a_aberta |
++-------+-----------+-----------------+------------+-------------+----------------------+-----------------+
+|  1817 |      1817 |            1817 |       1817 |        1625 |                 1565 |               0 |
++-------+-----------+-----------------+------------+-------------+----------------------+-----------------+
+*************************** 1. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136402
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-11-03
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 260.00
+           Cred_VALOR_S_REPASSE: 260.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 2. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136379
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-09-21
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 200.00
+           Cred_VALOR_S_REPASSE: 200.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 3. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136356
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-10-02
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 149.00
+           Cred_VALOR_S_REPASSE: 149.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 4. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136355
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-08-31
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 300.00
+           Cred_VALOR_S_REPASSE: 300.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 5. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136352
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-10-02
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 149.00
+           Cred_VALOR_S_REPASSE: 149.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 6. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136331
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: DINHEIRO
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-11-11
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 200.00
+           Cred_VALOR_S_REPASSE: 200.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 7. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136295
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-10-02
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 350.00
+           Cred_VALOR_S_REPASSE: 350.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 8. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136276
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-11-12
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 200.00
+           Cred_VALOR_S_REPASSE: 200.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 9. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136267
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-09-08
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 141.90
+           Cred_VALOR_S_REPASSE: 141.90
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 10. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136252
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-08-15
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 300.00
+           Cred_VALOR_S_REPASSE: 300.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 11. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136155
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-08-15
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 200.00
+           Cred_VALOR_S_REPASSE: 200.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 12. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136154
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-08-12
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 200.00
+           Cred_VALOR_S_REPASSE: 200.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 13. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136150
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: DINHEIRO
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-06-05
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 300.00
+           Cred_VALOR_S_REPASSE: 300.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 14. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 136086
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-07-06
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 432.00
+           Cred_VALOR_S_REPASSE: 432.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 15. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 135978
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-07-06
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 309.00
+           Cred_VALOR_S_REPASSE: 309.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 16. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 135878
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: C. CREDITO
+         Cred_CODIGO_ADQUIRENTE: 2
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 2
+                  Cred_BANDEIRA: Master
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-07-28
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 179.70
+           Cred_VALOR_S_REPASSE: 179.70
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 17. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 135849
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: C. CREDITO
+         Cred_CODIGO_ADQUIRENTE: 2
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 2
+                  Cred_BANDEIRA: Master
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-07-28
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 679.30
+           Cred_VALOR_S_REPASSE: 679.30
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 18. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 135831
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-05-05
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 106.76
+           Cred_VALOR_S_REPASSE: 106.76
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 19. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 135723
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: TRANSFERÊNCIA
+         Cred_CODIGO_ADQUIRENTE: 0
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 0
+                  Cred_BANDEIRA: NULL
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-04-26
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 170.00
+           Cred_VALOR_S_REPASSE: 170.00
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+*************************** 20. row ***************************
+                      Cred_LOJA: 1
+                 Cred_COD_CAIXA: 1
+    Cred_CODIGO_FORMA_PAGAMENTO: 135698
+            Cred_CODIGO_CLIENTE: 0
+              Cred_CODIGO_VENDA: 0
+           Cred_TIPO_FORMA_PGTO: C. CREDITO
+         Cred_CODIGO_ADQUIRENTE: 2
+Cred_CODIGO_ADQUIRENTE_BANDEIRA: 2
+                  Cred_BANDEIRA: Master
+                   Cred_PARCELA: 1
+                  Cred_DAT_VENC: 2026-04-29
+       Cred_TAXA_PARCELA_CARTAO: 0.00
+  Cred_TAXA_CARTAO_ADIANTAMENTO: 0.00
+      Cred_TAXA_PARCELA_REPASSE: 0.00
+                     Cred_VALOR: 128.69
+           Cred_VALOR_S_REPASSE: 128.69
+                 Cred_TAXA_FIXA: NULL
+         Cred_TAXA_PARCELA_FIXA: 0.00
+
+==================================================================
+== 5) crediario_parcela (sistema NOVO)
+==================================================================
++--------+----------+------------+--------+----------+
+| STATUS | COUNT(*) | SUM(VALOR) | vendas | clientes |
++--------+----------+------------+--------+----------+
+| Aberta |        5 |     179.90 |      1 |        1 |
+| Paga   |        1 |      20.00 |      1 |        1 |
++--------+----------+------------+--------+----------+
++----+--------------+----------------+--------+----------------+------------+-------+--------+----------------+------------+-------------------+------------------------+---------------------+
+| ID | CODIGO_VENDA | CODIGO_CLIENTE | NUMERO | TOTAL_PARCELAS | VENCIMENTO | VALOR | STATUS | DATA_PAGAMENTO | VALOR_PAGO | FORMA_RECEBIMENTO | CODIGO_PAGAMENTO_VENDA | CRIADO_EM           |
++----+--------------+----------------+--------+----------------+------------+-------+--------+----------------+------------+-------------------+------------------------+---------------------+
+|  1 |       123724 |          80525 |      1 |              5 | 2026-12-29 | 35.98 | Aberta | NULL           |       NULL | NULL              |                 136513 | 2026-11-27 09:53:42 |
+|  2 |       123724 |          80525 |      2 |              5 | 2027-01-29 | 35.98 | Aberta | NULL           |       NULL | NULL              |                 136514 | 2026-11-27 09:53:42 |
+|  3 |       123724 |          80525 |      3 |              5 | 2027-02-28 | 35.98 | Aberta | NULL           |       NULL | NULL              |                 136515 | 2026-11-27 09:53:42 |
+|  4 |       123724 |          80525 |      4 |              5 | 2027-03-29 | 35.98 | Aberta | NULL           |       NULL | NULL              |                 136516 | 2026-11-27 09:53:42 |
+|  5 |       123724 |          80525 |      5 |              5 | 2027-04-29 | 35.98 | Aberta | NULL           |       NULL | NULL              |                 136517 | 2026-11-27 09:53:42 |
+|  6 |       123726 |          80525 |      1 |              1 | 2026-12-30 | 20.00 | Paga   | 2026-11-30     |      20.00 | Dinheiro          |                 136519 | 2026-11-30 11:06:45 |
++----+--------------+----------------+--------+----------------+------------+-------+--------+----------------+------------+-------------------+------------------------+---------------------+
+Linhas fpv correspondentes (o sistema novo grava tambem em fpv, mas a baixa nova NAO atualiza fpv):
++--------+--------------+------------------+-------+--------------------+--------+
+| CODIGO | CODIGO_VENDA | NUMERO_DOCUMENTO | VALOR | Cred_DAT_PAGAMENTO | STATUS |
++--------+--------------+------------------+-------+--------------------+--------+
+| 136513 | 123724       | 0000123724\01    | 35.98 | NULL               | Aberta |
+| 136514 | 123724       | 0000123724\02    | 35.98 | NULL               | Aberta |
+| 136515 | 123724       | 0000123724\03    | 35.98 | NULL               | Aberta |
+| 136516 | 123724       | 0000123724\04    | 35.98 | NULL               | Aberta |
+| 136517 | 123724       | 0000123724\05    | 35.98 | NULL               | Aberta |
+| 136519 | 123726       | 0000123726\01    | 20.00 | NULL               | Paga   |
++--------+--------------+------------------+-------+--------------------+--------+
+
+==================================================================
+== 6a) acordo (10 mais recentes) + agrupamento
+==================================================================
++------+--------+----------------+--------------+---------------+-------------+----------+-------------+------+--------------+
+| LOJA | CODIGO | CODIGO_CLIENTE | DATA_GERACAO | STATUS_ACORDO | VALOR_TOTAL | PARCELAS | TIPO_ACORDO | TIPO | categoria    |
++------+--------+----------------+--------------+---------------+-------------+----------+-------------+------+--------------+
+|    1 |  13178 | 68463          | 2026-09-22   | Aberta        |         260 |        0 | Loja        | NULL | Negociação   |
+|    1 |  13177 | 17             | 2026-07-30   | Aberta        |         549 |        0 | Loja        | NULL | NULL         |
+|    1 |  13176 | 79221          | 2026-07-10   | Aberta        |        1365 |        0 | Loja        | NULL | Negociação   |
+|    1 |  13175 | 68463          | 2026-07-06   | Aberta        |         799 |        0 | Loja        | NULL | Negociação   |
+|    1 |  13174 | 17             | 2026-06-05   | Aberta        |         698 |        0 | Loja        | NULL | NULL         |
+|    1 |  13173 | 68463          | 2026-05-27   | Aberta        |         432 |        0 | Loja        | NULL | Negociação   |
+|    1 |  13172 | 68463          | 2026-05-08   | Aberta        |         309 |        0 | Loja        | NULL | Negociação   |
+|    1 |  13171 | 68463          | 2026-01-05   | Aberta        |         160 |        0 | Loja        | NULL | Processo     |
+|    1 |  13170 | 68463          | 2025-12-31   | Aberta        |         607 |        0 | Loja        | NULL | Negociação   |
+|    1 |  13169 | 68463          | 2025-12-31   | Aberta        |          87 |        0 | Loja        | NULL | Processo     |
++------+--------+----------------+--------------+---------------+-------------+----------+-------------+------+--------------+
++---------------+-------------+--------------+----------+------------------+
+| STATUS_ACORDO | TIPO_ACORDO | categoria    | COUNT(*) | SUM(VALOR_TOTAL) |
++---------------+-------------+--------------+----------+------------------+
+| Aberta        | NULL        | NULL         |       16 |             NULL |
+| Aberta        | Loja        | NULL         |       41 |            28122 |
+| Aberta        | Loja        | Negociação   |      126 |            78629 |
+| Aberta        | Loja        | Processo     |       22 |             9379 |
++---------------+-------------+--------------+----------+------------------+
+Acordo -> parcelas: originais tem Cred_TIPO_PAGAMENTO='Acordo' e Cred_CODIGO_ACORDO=acordo.CODIGO; novas parcelas tem TIPO_MOVIMENTO='Acordo', CODIGO_VENDA=0, CODIGO_ACORDO=acordo.CODIGO, NUMERO_DOCUMENTO 'AE<codigo>'. Exemplo acordo 13174:
++--------+--------------+----------------+------------------+------------+--------+--------------------+----------------------------+---------------------+---------------+--------------------+--------------------+
+| CODIGO | CODIGO_VENDA | TIPO_MOVIMENTO | NUMERO_DOCUMENTO | DAT_VENC   | VALOR  | Cred_DAT_PAGAMENTO | Cred_VALOR_TOTAL_PAGAMENTO | Cred_TIPO_PAGAMENTO | CODIGO_ACORDO | Cred_CODIGO_ACORDO | CODIGO_PAI_PARCIAL |
++--------+--------------+----------------+------------------+------------+--------+--------------------+----------------------------+---------------------+---------------+--------------------+--------------------+
+| 135869 | 122622       | Gerada Parcial | D0000122622\01   | 2026-04-09 |  50.00 | 2026-06-05         |                      50.00 | Acordo              | NULL          | 13174              |             135393 |
+| 135879 | 123121       | Pagamento      | 0000123121\01    | 2026-05-10 |  59.90 | 2026-06-05         |                      59.90 | Acordo              | NULL          | 13174              |               NULL |
+| 136151 | 122894       | Pagamento      | 0000122894\01    | 2026-07-05 | 409.30 | 2026-06-05         |                     409.30 | Acordo              | NULL          | 13174              |               NULL |
+| 136152 | 123242       | Pagamento      | 0000123242\01    | 2026-07-05 |  39.80 | 2026-06-05         |                      39.80 | Acordo              | NULL          | 13174              |               NULL |
+| 136153 | 123356       | Gerada Parcial | D0000123356\01   | 2026-07-05 |  89.70 | 2026-06-05         |                      89.70 | Acordo              | NULL          | 13174              |             136150 |
+| 136154 | 0            | Acordo         | AE000013174\01   | 2026-07-06 | 349.00 | 2026-08-12         |                     200.00 | TRANSFERÊNCIA       | 13174         | NULL               |               NULL |
+| 136155 | 0            | Acordo         | AE000013174\01   | 2026-08-06 | 349.00 | 2026-08-15         |                     200.00 | TRANSFERÊNCIA       | 13174         | NULL               |               NULL |
+| 136352 | 0            | Gerada Parcial | DAE000013174\01  | 2026-08-12 | 149.00 | 2026-10-02         |                     149.00 | TRANSFERÊNCIA       | 13174         | NULL               |             136154 |
+| 136356 | 0            | Gerada Parcial | DAE000013174\01  | 2026-08-15 | 149.00 | 2026-10-02         |                     149.00 | TRANSFERÊNCIA       | 13174         | NULL               |             136155 |
++--------+--------------+----------------+------------------+------------+--------+--------------------+----------------------------+---------------------+---------------+--------------------+--------------------+
+
+==================================================================
+== 6b) cobranca_historico (10 mais recentes, textos cortados)
+==================================================================
+(tabela vazia; spc tambem vazia; nao ha ligacao com parcelas)
+
+==================================================================
+== 6c) caixa_historico (onde a BAIXA entra no caixa)
+==================================================================
++-------------------------+----------------------+----------+------------+
+| TIPO_MOVIMENTO          | tem_codigo_crediario | COUNT(*) | SUM(VALOR) |
++-------------------------+----------------------+----------+------------+
+| Pagamento               |                    0 |    11633 | 2584618.42 |
+| Pagamento - DesfazBaixa |                    1 |       10 |    -974.71 |
+| Pagamento - Devolução   |                    0 |        3 |    -789.40 |
+| Pagamento - Troco       |                    0 |     1455 |  -23667.54 |
+| Recebimento             |                    1 |     1824 |  238168.15 |
+| Recebimento - A Mais    |                    0 |      142 |     196.13 |
+| Recebimento - Troco     |                    0 |      142 |    -196.13 |
++-------------------------+----------------------+----------+------------+
++-----------------+-----------------+----------+---------+
+| linhas_com_cred | casou_crediario | valor_eq | data_eq |
++-----------------+-----------------+----------+---------+
+|            1834 |            1834 |     1818 |    1830 |
++-----------------+-----------------+----------+---------+
+caixa_movimento: 1 linha de 2021 sem dados -> nao e usada para crediario. caixa_tipopagamento: vazia.
+
+==================================================================
+== 7) Colunas tipo VENCIMENTO / PARCELA
+==================================================================
++---------------------------------------------+-------------------------------------+
+| TABLE_NAME                                  | COLUMN_NAME                         |
++---------------------------------------------+-------------------------------------+
+| acordo                                      | PARCELAS                            |
+| caixa_historico                             | PARCELA                             |
+| caixa_historico                             | TAXA_PARCELA_CARTAO                 |
+| caixa_historico                             | TAXA_PARCELA_REPASSE                |
+| caixa_historico                             | VALOR_PARCELA_S_REPASSE             |
+| cheque                                      | CODIGO_PARCELA_RECEBIMENTO          |
+| cheque                                      | CODIGO_PARCELA_VENDA                |
+| cheque                                      | DATA_VENCIMENTO                     |
+| crediario_parcela                           | TOTAL_PARCELAS                      |
+| crediario_parcela                           | VENCIMENTO                          |
+| financ_contasapagar                         | DtVenc                              |
+| financ_contasapagar                         | DtVencAnterior                      |
+| forma_pagamento_adquirente_bandeira_pacelas | CODIGO_ADQUIRENTE_BANDEIRA_PARCELAS |
+| forma_pagamento_crediario_parcelado         | Cred_DAT_VENC                       |
+| forma_pagamento_crediario_parcelado         | Cred_PARCELA                        |
+| forma_pagamento_crediario_parcelado         | Cred_TAXA_PARCELA_CARTAO            |
+| forma_pagamento_crediario_parcelado         | Cred_TAXA_PARCELA_FIXA              |
+| forma_pagamento_crediario_parcelado         | Cred_TAXA_PARCELA_REPASSE           |
+| forma_pagamento_venda                       | Cred_DAT_VENCIMENTO_PAGAMENTO       |
+| forma_pagamento_venda                       | Cred_FLAG_FORMA_PAGAMENTO_PARCELADO |
+| forma_pagamento_venda                       | Cred_N_PARCELA_PAGAMENTO            |
+| forma_pagamento_venda                       | Cred_TAXA_PARCELA_CARTAO            |
+| forma_pagamento_venda                       | Cred_TAXA_PARCELA_REPASSE           |
+| forma_pagamento_venda                       | DAT_VENC                            |
+| forma_pagamento_venda                       | N_PARCELA_PAGAMENTO                 |
+| forma_pagamento_venda                       | PARCELA                             |
+| forma_pagamento_venda                       | TAXA_PARCELA_CARTAO                 |
+| forma_pagamento_venda                       | TAXA_PARCELA_REPASSE                |
+| forma_pagamento_venda                       | VALOR_PARCELA_S_REPASSE             |
+| taxa_cartoes                                | TXC_PARCELA                         |
+| tb_financ_geral                             | fger_data_vencimento                |
++---------------------------------------------+-------------------------------------+
+
+==================================================================
+== 8) 3 vendas mais recentes pagas no crediario antigo (123507, 123495, 123356)
+==================================================================
+
+######## VENDA 123507
++--------------+-----------+------------+--------------+----------------+--------+----------+--------+------------+--------------+
+| CODIGO_VENDA | NUM_VENDA | DATA       | CODIGO_CAIXA | CODIGO_CLIENTE | VALOR  | DESCONTO | TOTAL  | TIPO_VENDA | STATUS_VENDA |
++--------------+-----------+------------+--------------+----------------+--------+----------+--------+------------+--------------+
+|       123507 | NULL      | 2026-07-14 |            1 |             17 | 559.50 |     0.00 | 559.50 | Loja       | Finalizado   |
++--------------+-----------+------------+--------------+----------------+--------+----------+--------+------------+--------------+
+forma_pagamento_venda (venda + parcelas filhas de saldo parcial):
++--------+-----------+-----------------+----------------+------------------+------------+--------+---------+--------------------------+---------------------+----------------------------+----------------------+--------------------+-------------------------+--------------------+--------------------+
+| CODIGO | COD_CAIXA | TIPO_FORMA_PGTO | TIPO_MOVIMENTO | NUMERO_DOCUMENTO | DAT_VENC   | VALOR  | PARCELA | Cred_COD_CAIXA_PAGAMENTO | Cred_TIPO_PAGAMENTO | Cred_VALOR_TOTAL_PAGAMENTO | Cred_JUROS_PAGAMENTO | Cred_DAT_PAGAMENTO | Cred_CODIGO_USUARIO_PAG | Cred_CODIGO_ACORDO | CODIGO_PAI_PARCIAL |
++--------+-----------+-----------------+----------------+------------------+------------+--------+---------+--------------------------+---------------------+----------------------------+----------------------+--------------------+-------------------------+--------------------+--------------------+
+| 136295 |         1 | CREDIÁRIO       | Pagamento      | 0000123507\01    | 2026-09-01 | 350.00 |       1 |                        1 | TRANSFERÊNCIA       |                     350.00 |                 0.00 | 2026-10-02         |                       1 | NULL               |               NULL |
+| 136296 |         1 | CREDIÁRIO       | Pagamento      | 0000123507\01    | 2026-10-01 | 209.50 |       1 |                        1 | Acordo              |                     209.50 |                 0.00 | 2026-07-30         |                       1 | 13177              |               NULL |
++--------+-----------+-----------------+----------------+------------------+------------+--------+---------+--------------------------+---------------------+----------------------------+----------------------+--------------------+-------------------------+--------------------+--------------------+
+forma_pagamento_crediario_parcelado:
++-----------+----------------+-----------------------------+---------------------+-------------------+----------------------+------------------------+---------------------------------+---------------+--------------+---------------+--------------------------+-------------------------------+---------------------------+------------+----------------------+----------------+------------------------+
+| Cred_LOJA | Cred_COD_CAIXA | Cred_CODIGO_FORMA_PAGAMENTO | Cred_CODIGO_CLIENTE | Cred_CODIGO_VENDA | Cred_TIPO_FORMA_PGTO | Cred_CODIGO_ADQUIRENTE | Cred_CODIGO_ADQUIRENTE_BANDEIRA | Cred_BANDEIRA | Cred_PARCELA | Cred_DAT_VENC | Cred_TAXA_PARCELA_CARTAO | Cred_TAXA_CARTAO_ADIANTAMENTO | Cred_TAXA_PARCELA_REPASSE | Cred_VALOR | Cred_VALOR_S_REPASSE | Cred_TAXA_FIXA | Cred_TAXA_PARCELA_FIXA |
++-----------+----------------+-----------------------------+---------------------+-------------------+----------------------+------------------------+---------------------------------+---------------+--------------+---------------+--------------------------+-------------------------------+---------------------------+------------+----------------------+----------------+------------------------+
+|         1 |              1 |                      136295 |                   0 |                 0 | TRANSFERÊNCIA        |                      0 |                               0 | NULL          |            1 | 2026-10-02    |                     0.00 |                          0.00 |                      0.00 |     350.00 |               350.00 |           NULL |                   0.00 |
++-----------+----------------+-----------------------------+---------------------+-------------------+----------------------+------------------------+---------------------------------+---------------+--------------+---------------+--------------------------+-------------------------------+---------------------------+------------+----------------------+----------------+------------------------+
+caixa_historico:
++--------+-------------------+--------------+------------------+-----------------+----------------+------------------+------------+--------+
+| CODIGO | CODIGO_FECHAMENTO | CODIGO_VENDA | CODIGO_CREDIARIO | TIPO_FORMA_PGTO | TIPO_MOVIMENTO | NUMERO_DOCUMENTO | DATA       | VALOR  |
++--------+-------------------+--------------+------------------+-----------------+----------------+------------------+------------+--------+
+| 140427 |                 0 | 123507       | NULL             | CREDIÁRIO       | Pagamento      | 0000123507\01    | 2026-07-14 | 350.00 |
+| 140428 |                 0 | 123507       | NULL             | CREDIÁRIO       | Pagamento      | 0000123507\01    | 2026-07-14 | 209.50 |
+| 140557 |             68686 | 0            | 136295           | TRANSFERÊNCIA   | Recebimento    | 0000123507\01    | 2026-10-02 | 350.00 |
++--------+-------------------+--------------+------------------+-----------------+----------------+------------------+------------+--------+
+
+######## VENDA 123495
++--------------+-----------+------------+--------------+----------------+--------+----------+--------+------------+--------------+
+| CODIGO_VENDA | NUM_VENDA | DATA       | CODIGO_CAIXA | CODIGO_CLIENTE | VALOR  | DESCONTO | TOTAL  | TIPO_VENDA | STATUS_VENDA |
++--------------+-----------+------------+--------------+----------------+--------+----------+--------+------------+--------------+
+|       123495 | NULL      | 2026-07-10 |            1 |          55226 | 282.90 |     0.00 | 282.90 | Loja       | Finalizado   |
++--------------+-----------+------------+--------------+----------------+--------+----------+--------+------------+--------------+
+forma_pagamento_venda (venda + parcelas filhas de saldo parcial):
++--------+-----------+-----------------+----------------+------------------+------------+--------+---------+--------------------------+---------------------+----------------------------+----------------------+--------------------+-------------------------+--------------------+--------------------+
+| CODIGO | COD_CAIXA | TIPO_FORMA_PGTO | TIPO_MOVIMENTO | NUMERO_DOCUMENTO | DAT_VENC   | VALOR  | PARCELA | Cred_COD_CAIXA_PAGAMENTO | Cred_TIPO_PAGAMENTO | Cred_VALOR_TOTAL_PAGAMENTO | Cred_JUROS_PAGAMENTO | Cred_DAT_PAGAMENTO | Cred_CODIGO_USUARIO_PAG | Cred_CODIGO_ACORDO | CODIGO_PAI_PARCIAL |
++--------+-----------+-----------------+----------------+------------------+------------+--------+---------+--------------------------+---------------------+----------------------------+----------------------+--------------------+-------------------------+--------------------+--------------------+
+| 136266 |         1 | TRANSFERÊNCIA   | Pagamento      | 0000123495\01    | 2026-07-10 | 141.00 |       1 |                     NULL | NULL                |                       NULL |                 NULL | NULL               |                    NULL | NULL               |               NULL |
+| 136267 |         1 | CREDIÁRIO       | Pagamento      | 0000123495\01    | 2026-08-09 | 141.90 |       1 |                        1 | TRANSFERÊNCIA       |                     141.90 |                 0.00 | 2026-09-08         |                       1 | NULL               |               NULL |
++--------+-----------+-----------------+----------------+------------------+------------+--------+---------+--------------------------+---------------------+----------------------------+----------------------+--------------------+-------------------------+--------------------+--------------------+
+forma_pagamento_crediario_parcelado:
++-----------+----------------+-----------------------------+---------------------+-------------------+----------------------+------------------------+---------------------------------+---------------+--------------+---------------+--------------------------+-------------------------------+---------------------------+------------+----------------------+----------------+------------------------+
+| Cred_LOJA | Cred_COD_CAIXA | Cred_CODIGO_FORMA_PAGAMENTO | Cred_CODIGO_CLIENTE | Cred_CODIGO_VENDA | Cred_TIPO_FORMA_PGTO | Cred_CODIGO_ADQUIRENTE | Cred_CODIGO_ADQUIRENTE_BANDEIRA | Cred_BANDEIRA | Cred_PARCELA | Cred_DAT_VENC | Cred_TAXA_PARCELA_CARTAO | Cred_TAXA_CARTAO_ADIANTAMENTO | Cred_TAXA_PARCELA_REPASSE | Cred_VALOR | Cred_VALOR_S_REPASSE | Cred_TAXA_FIXA | Cred_TAXA_PARCELA_FIXA |
++-----------+----------------+-----------------------------+---------------------+-------------------+----------------------+------------------------+---------------------------------+---------------+--------------+---------------+--------------------------+-------------------------------+---------------------------+------------+----------------------+----------------+------------------------+
+|         1 |              1 |                      136267 |                   0 |                 0 | TRANSFERÊNCIA        |                      0 |                               0 | NULL          |            1 | 2026-09-08    |                     0.00 |                          0.00 |                      0.00 |     141.90 |               141.90 |           NULL |                   0.00 |
++-----------+----------------+-----------------------------+---------------------+-------------------+----------------------+------------------------+---------------------------------+---------------+--------------+---------------+--------------------------+-------------------------------+---------------------------+------------+----------------------+----------------+------------------------+
+caixa_historico:
++--------+-------------------+--------------+------------------+-----------------+----------------+------------------+------------+--------+
+| CODIGO | CODIGO_FECHAMENTO | CODIGO_VENDA | CODIGO_CREDIARIO | TIPO_FORMA_PGTO | TIPO_MOVIMENTO | NUMERO_DOCUMENTO | DATA       | VALOR  |
++--------+-------------------+--------------+------------------+-----------------+----------------+------------------+------------+--------+
+| 140399 |                 0 | 123495       | NULL             | TRANSFERÊNCIA   | Pagamento      | 0000123495\01    | 2026-07-10 | 141.00 |
+| 140400 |                 0 | 123495       | NULL             | CREDIÁRIO       | Pagamento      | 0000123495\01    | 2026-07-10 | 141.90 |
+| 140521 |             68673 | 0            | 136267           | TRANSFERÊNCIA   | Recebimento    | 0000123495\01    | 2026-09-08 | 141.90 |
++--------+-------------------+--------------+------------------+-----------------+----------------+------------------+------------+--------+
+
+######## VENDA 123356
++--------------+-----------+------------+--------------+----------------+--------+----------+--------+------------+--------------+
+| CODIGO_VENDA | NUM_VENDA | DATA       | CODIGO_CAIXA | CODIGO_CLIENTE | VALOR  | DESCONTO | TOTAL  | TIPO_VENDA | STATUS_VENDA |
++--------------+-----------+------------+--------------+----------------+--------+----------+--------+------------+--------------+
+|       123356 | NULL      | 2026-06-05 |            1 |             17 | 389.70 |     0.00 | 389.70 | Loja       | Finalizado   |
++--------------+-----------+------------+--------------+----------------+--------+----------+--------+------------+--------------+
+forma_pagamento_venda (venda + parcelas filhas de saldo parcial):
++--------+-----------+-----------------+----------------+------------------+------------+--------+---------+--------------------------+---------------------+----------------------------+----------------------+--------------------+-------------------------+--------------------+--------------------+
+| CODIGO | COD_CAIXA | TIPO_FORMA_PGTO | TIPO_MOVIMENTO | NUMERO_DOCUMENTO | DAT_VENC   | VALOR  | PARCELA | Cred_COD_CAIXA_PAGAMENTO | Cred_TIPO_PAGAMENTO | Cred_VALOR_TOTAL_PAGAMENTO | Cred_JUROS_PAGAMENTO | Cred_DAT_PAGAMENTO | Cred_CODIGO_USUARIO_PAG | Cred_CODIGO_ACORDO | CODIGO_PAI_PARCIAL |
++--------+-----------+-----------------+----------------+------------------+------------+--------+---------+--------------------------+---------------------+----------------------------+----------------------+--------------------+-------------------------+--------------------+--------------------+
+| 136150 |         1 | CREDIÁRIO       | Pagamento      | 0000123356\01    | 2026-07-05 | 389.70 |       1 |                        1 | DINHEIRO            |                     300.00 |                 0.00 | 2026-06-05         |                       1 | NULL               |               NULL |
+| 136153 |         1 | CREDIÁRIO       | Gerada Parcial | D0000123356\01   | 2026-07-05 |  89.70 |    NULL |                        1 | Acordo              |                      89.70 |                 0.00 | 2026-06-05         |                       1 | 13174              |             136150 |
++--------+-----------+-----------------+----------------+------------------+------------+--------+---------+--------------------------+---------------------+----------------------------+----------------------+--------------------+-------------------------+--------------------+--------------------+
+forma_pagamento_crediario_parcelado:
++-----------+----------------+-----------------------------+---------------------+-------------------+----------------------+------------------------+---------------------------------+---------------+--------------+---------------+--------------------------+-------------------------------+---------------------------+------------+----------------------+----------------+------------------------+
+| Cred_LOJA | Cred_COD_CAIXA | Cred_CODIGO_FORMA_PAGAMENTO | Cred_CODIGO_CLIENTE | Cred_CODIGO_VENDA | Cred_TIPO_FORMA_PGTO | Cred_CODIGO_ADQUIRENTE | Cred_CODIGO_ADQUIRENTE_BANDEIRA | Cred_BANDEIRA | Cred_PARCELA | Cred_DAT_VENC | Cred_TAXA_PARCELA_CARTAO | Cred_TAXA_CARTAO_ADIANTAMENTO | Cred_TAXA_PARCELA_REPASSE | Cred_VALOR | Cred_VALOR_S_REPASSE | Cred_TAXA_FIXA | Cred_TAXA_PARCELA_FIXA |
++-----------+----------------+-----------------------------+---------------------+-------------------+----------------------+------------------------+---------------------------------+---------------+--------------+---------------+--------------------------+-------------------------------+---------------------------+------------+----------------------+----------------+------------------------+
+|         1 |              1 |                      136150 |                   0 |                 0 | DINHEIRO             |                      0 |                               0 | NULL          |            1 | 2026-06-05    |                     0.00 |                          0.00 |                      0.00 |     300.00 |               300.00 |           NULL |                   0.00 |
++-----------+----------------+-----------------------------+---------------------+-------------------+----------------------+------------------------+---------------------------------+---------------+--------------+---------------+--------------------------+-------------------------------+---------------------------+------------+----------------------+----------------+------------------------+
+caixa_historico:
++--------+-------------------+--------------+------------------+-----------------+----------------+------------------+------------+--------+
+| CODIGO | CODIGO_FECHAMENTO | CODIGO_VENDA | CODIGO_CREDIARIO | TIPO_FORMA_PGTO | TIPO_MOVIMENTO | NUMERO_DOCUMENTO | DATA       | VALOR  |
++--------+-------------------+--------------+------------------+-----------------+----------------+------------------+------------+--------+
+| 140284 |                 0 | 123356       | NULL             | CREDIÁRIO       | Pagamento      | 0000123356\01    | 2026-06-05 | 389.70 |
+| 140287 |             68615 | 0            | 136150           | DINHEIRO        | Recebimento    | 0000123356\01    | 2026-06-05 | 300.00 |
++--------+-------------------+--------------+------------------+-----------------+----------------+------------------+------------+--------+
+
+==================================================================
+== CONCLUSOES
+==================================================================
+- Parcela de crediario antigo = linha de forma_pagamento_venda com TIPO_FORMA_PGTO='CREDIÁRIO' (2240 linhas).
+  Chave = forma_pagamento_venda.CODIGO. Vencimento = DAT_VENC, valor = VALOR, cliente = CODIGO_CLIENTE,
+  NUMERO_DOCUMENTO = '<venda 10 dig>\<nº parcela>'.
+- ABERTA  <=> Cred_DAT_PAGAMENTO IS NULL. Cred_STATUS_PARGAMENTO esta sempre NULL (nao usar).
+- BAIXA: preenche na propria linha Cred_DAT_PAGAMENTO, Cred_VALOR_TOTAL_PAGAMENTO, Cred_TIPO_PAGAMENTO
+  (DINHEIRO/TRANSFERÊNCIA/... ou 'Acordo' ou 'PERDA'), Cred_COD_CAIXA_PAGAMENTO, Cred_JUROS_PAGAMENTO, Cred_CODIGO_USUARIO_PAG;
+  + 1 linha em forma_pagamento_crediario_parcelado (Cred_CODIGO_FORMA_PAGAMENTO = fpv.CODIGO, forma e valor recebidos;
+    Cred_CODIGO_VENDA/CLIENTE sempre 0)
+  + 1 linha em caixa_historico TIPO_MOVIMENTO='Recebimento', CODIGO_CREDIARIO = fpv.CODIGO (entrada no caixa).
+  Desfazer baixa: Cred_DATA_DESF_BAIXA/Cred_VAL_PAGO_DESF + caixa_historico 'Pagamento - DesfazBaixa' (10 casos).
+  caixa_movimento NAO e usado (1 linha vazia).
+- PAGAMENTO PARCIAL: a linha original fica paga com o valor recebido e nasce nova linha TIPO_MOVIMENTO='Gerada Parcial',
+  NUMERO_DOCUMENTO prefixado com 'D', CODIGO_PAI_PARCIAL = CODIGO da original, VALOR = saldo.
+- ACORDO (renegociacao): parcelas originais sao baixadas com Cred_TIPO_PAGAMENTO='Acordo' e Cred_CODIGO_ACORDO=acordo.CODIGO;
+  novas parcelas: TIPO_MOVIMENTO='Acordo', CODIGO_VENDA='0', CODIGO_ACORDO=acordo.CODIGO, NUMERO_DOCUMENTO 'AE<cod>\01'.
+  Tabela acordo = cabecalho (STATUS_ACORDO sempre 'Aberta', nao confiavel).
+- cobranca_historico e spc: vazias. limite_crediario_cliente: 294 limites por cliente.
+- crediario_parcela = sistema NOVO (6 linhas, venda 123724 e 123726). O sistema novo TAMBEM grava a linha em fpv
+  (CODIGO_PAGAMENTO_VENDA), mas a baixa nova nao atualiza fpv (136519 esta 'Paga' no novo e aberta em fpv) -> excluir
+  da consulta antiga as fpv que tenham crediario_parcela.CODIGO_PAGAMENTO_VENDA.
+- ABERTOS: 114 linhas sem pagamento (R$ 19.047,27), mas 97 delas (R$ 15.607,70, vendas de 2021-2025) sao de vendas com
+  STATUS_VENDA='Cancelado' -> devem ser ignoradas. 6 sao do sistema novo.
+  Crediario antigo realmente em aberto = 11 parcelas, R$ 3.239,67 aprox., 5 clientes (IDs 65, 4377, 5473, 17, 79221),
+  vencimentos 2023-11-02 a 2026-11-12 (10 de acordo/saldo parcial com CODIGO_VENDA=0 + 1 da venda 120547).
+- Filtro sugerido:
+  SELECT f.* FROM forma_pagamento_venda f LEFT JOIN vendas v ON v.CODIGO_VENDA = f.CODIGO_VENDA
+  WHERE f.TIPO_FORMA_PGTO='CREDIÁRIO' AND f.Cred_DAT_PAGAMENTO IS NULL
+    AND (f.CODIGO_VENDA='0' OR v.STATUS_VENDA <> 'Cancelado')
+    AND NOT EXISTS (SELECT 1 FROM crediario_parcela p WHERE p.CODIGO_PAGAMENTO_VENDA = f.CODIGO);

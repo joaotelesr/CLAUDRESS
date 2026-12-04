@@ -107,3 +107,59 @@ html[data-tema="escuro"] .botao-perigo-cheio { color: #1e1915; }
 .modal-icone { display: inline-flex; padding: 12px; border-radius: 50%; background: #f3ebe3; color: var(--cor-primaria-escura); }
 .modal-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
 .modal-botoes .botao { min-width: 130px; justify-content: center; }
+
+/* Busca de peças da Nova venda (campos separados + lista de resultados) */
+.busca-pecas { margin-bottom: 16px; }
+.busca-pecas-campos { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.busca-pecas-rodape { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; min-height: 30px; }
+.busca-pecas-resultados { margin-top: 6px; max-height: 360px; overflow-y: auto; border: 1px solid var(--cor-borda, #e7e1d9); border-radius: 10px; }
+.busca-pecas-resultados[hidden], .busca-pecas-rodape [hidden] { display: none; }
+.tabela-pecas { margin: 0; }
+.tabela-pecas thead th { position: sticky; top: 0; z-index: 1; background: var(--cor-superficie, #fff); }
+.tabela-pecas td { vertical-align: middle; }
+.tabela-pecas .celula-nome small { display: block; }
+.tabela-pecas .na-venda { color: var(--cor-sucesso, #2f7d4f); font-weight: 600; }
+.peca-sem-estoque td { color: var(--cor-suave, #8a8178); }
+.selo-sem-estoque { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: .75rem; font-weight: 600; white-space: nowrap; color: var(--cor-erro, #b4432f); background: rgba(180, 67, 47, .1); }
+.botao-mais { display: block; margin: 10px auto; }
+.botao-mais[hidden] { display: none; }
+.sugestoes li.sugestao-marcada { background: var(--cor-hover, #f6f1ec); }
+.tabela-pecas td.texto-direita { white-space: nowrap; }
+
+@media (max-width: 960px) {
+    .busca-pecas-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+    .busca-pecas-campos { grid-template-columns: minmax(0, 1fr); }
+    .tabela-pecas th:nth-child(2), .tabela-pecas td:nth-child(2) { display: none; }
+}
+
+/* Produtos já adicionados: rola dentro do cartão quando a lista fica grande */
+.itens-rolagem { max-height: 420px; overflow-y: auto; }
+#tabela-itens thead th { position: sticky; top: 0; z-index: 1; background: var(--cor-superficie, #fff); }
+
+/* Cliente escolhida: o nome fica no próprio campo, com destaque */
+#cliente-busca.campo-escolhido {
+    font-weight: 600; color: var(--cor-sucesso, #2f7d4f); border-color: var(--cor-sucesso, #2f7d4f);
+    background-color: rgba(47, 125, 79, .08);
+    padding-left: 38px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%232f7d4f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: 12px center;
+}
+
+/* Peça sem estoque: selo + botão Editar lado a lado */
+.tabela-pecas td.texto-direita:last-child { white-space: normal; }
+.acoes-peca { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+
+/* Janela (modal) para editar a peça sem sair da Nova venda */
+.janela-fundo { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(20, 16, 12, .55); }
+.janela-fundo[hidden] { display: none; }
+.janela { display: flex; flex-direction: column; width: min(900px, 100%); height: min(760px, 100%); background: var(--cor-fundo, #faf7f3); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.3); overflow: hidden; }
+.janela-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--cor-superficie, #fff); border-bottom: 1px solid var(--cor-borda, #e7e1d9); }
+.janela-topo h2 { margin: 0; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.janela-fechar { border: 0; background: none; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--cor-suave, #8a8178); padding: 2px 6px; }
+.janela-fechar:hover { color: var(--cor-texto, #2f2a26); }
+.janela iframe { flex: 1; width: 100%; border: 0; background: var(--cor-fundo, #faf7f3); }
+body.com-janela { overflow: hidden; }
+@media (max-width: 520px) { .janela-fundo { padding: 0; } .janela { border-radius: 0; height: 100%; } }
+@media (min-width: 521px) { .busca-pecas-resultados { overflow-x: hidden; } }

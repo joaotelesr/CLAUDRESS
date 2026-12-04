@@ -3,9 +3,11 @@
  * cabecalho.php - Abre a página (head, menu lateral e topo).
  * Variáveis opcionais definidas pela página antes do require:
  *   $tituloPagina (string) | $cssPagina (array de arquivos em CSS/)
+ *   $modoJanela (bool): página aberta dentro de uma janela de outra tela (sem menu lateral e sem topo)
  */
 $tituloPagina = $tituloPagina ?? 'Painel';
 $cssPagina    = $cssPagina ?? [];
+$modoJanela   = !empty($modoJanela);
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -27,14 +29,17 @@ $cssPagina    = $cssPagina ?? [];
     <link rel="stylesheet" href="../CSS/layout.css">
     <link rel="stylesheet" href="../CSS/componentes.css">
     <?php foreach ($cssPagina as $arquivo): ?>
-        <link rel="stylesheet" href="../CSS/<?= e($arquivo) ?>">
+        <link rel="stylesheet" href="../CSS/<?= e($arquivo) ?>?v=<?= (int) @filemtime(RAIZ_PROJETO . '/CSS/' . $arquivo) ?>">
     <?php endforeach; ?>
     <link rel="stylesheet" href="../CSS/tema.css">
+    <?php if ($modoJanela): ?>
+        <style>.modo-janela .conteudo { padding: 16px 20px 24px; } .modo-janela .cartao-formulario { box-shadow: none; }</style>
+    <?php endif; ?>
 </head>
-<body>
+<body<?= $modoJanela ? ' class="modo-janela"' : '' ?>>
 <div class="app">
-    <?php require __DIR__ . '/sidebar.php'; ?>
+    <?php if (!$modoJanela) { require __DIR__ . '/sidebar.php'; } ?>
     <div class="conteudo-area">
-        <?php require __DIR__ . '/topo.php'; ?>
+        <?php if (!$modoJanela) { require __DIR__ . '/topo.php'; } ?>
         <main class="conteudo">
             <?php exibirMensagem(); ?>

@@ -20,7 +20,10 @@
  *   - Devolução (tipo 'Devolucao') de uma venda no crediário: o valor devolvido é abatido das parcelas
  *     em aberto, da última para a primeira; só o que passar disso é devolvido em dinheiro/Pix.
  *     Troca não mexe nas parcelas (o crédito vai para a venda nova e a cliente continua devendo o carnê).
- *   - Vendas no crediário feitas no sistema antigo não têm parcelas nesta tabela e não aparecem na tela.
+ *   - Crediário do sistema antigo: as parcelas que ainda estavam em aberto lá (FORMA_PAGAMENTO_VENDA, forma
+ *     CREDIÁRIO, sem data de pagamento) são copiadas uma vez para esta tabela (ver importarCrediarioAntigo) e
+ *     passam a ter baixa aqui. A tabela antiga não é alterada. Parcelas de ACORDO (renegociação) do sistema
+ *     antigo não têm venda: o carnê delas usa CODIGO_VENDA = -nº do acordo (ex.: acordo 7087 = -7087).
  *   - Venda cancelada (cancelamento_funcoes.php): as parcelas em aberto viram 'Cancelada' e o carnê some desta tela.
  */
 
@@ -85,15 +88,28 @@ function garantirTabelasCrediario(): void
             CODIGO_PAGAMENTO_VENDA INT           NULL,
             CRIADO_EM              DATETIME      NOT NULL,
             VALOR_ORIGINAL         DECIMAL(12,2) NULL,
-            AJUSTES                TEXT          NULL
+            AJUSTES                TEXT          NULL,
+            ID_PARCELA_ANTIGA      INT           NULL,
+            DOCUMENTO_ANTIGO       VARCHAR(30)   NULL
         )$fim"
     );
 
-    // Tabela criada pela versão anterior: acrescenta as colunas do recálculo de parcelas
-    foreach (['VALOR_ORIGINAL' => 'DECIMAL(12,2) NULL', 'AJUSTES' => 'TEXT NULL'] as $coluna => $tipo) {
+    // Tabela criada por versão anterior: acrescenta as colunas que faltam (recálculo e crediário antigo).
+    // Criar coluna encerra uma transação aberta no MySQL, então nesse caso fica para a próxima página.
+    $colunasOk = true;
+    foreach ([
+        'VALOR_ORIGINAL'    => 'DECIMAL(12,2) NULL',
+        'AJUSTES'           => 'TEXT NULL',
+        'ID_PARCELA_ANTIGA' => 'INT NULL',
+        'DOCUMENTO_ANTIGO'  => 'VARCHAR(30) NULL',
+    ] as $coluna => $tipo) {
         try {
             conectar()->query("SELECT $coluna FROM CREDIARIO_PARCELA WHERE 1 = 0");
         } catch (PDOException $e) {
+            if (conectar()->inTransaction()) {
+                $colunasOk = false;
+                continue;
+            }
             conectar()->exec("ALTER TABLE CREDIARIO_PARCELA ADD COLUMN $coluna $tipo");
         }
     }
@@ -104,6 +120,7 @@ function garantirTabelasCrediario(): void
             'CREATE INDEX idx_cred_venda ON CREDIARIO_PARCELA (CODIGO_VENDA)',
             'CREATE INDEX idx_cred_cliente ON CREDIARIO_PARCELA (CODIGO_CLIENTE)',
             'CREATE INDEX idx_cred_status_venc ON CREDIARIO_PARCELA (STATUS, VENCIMENTO)',
+            'CREATE INDEX idx_cred_antiga ON CREDIARIO_PARCELA (ID_PARCELA_ANTIGA)',
         ] as $sql) {
             try {
                 conectar()->exec($sql);
@@ -113,7 +130,138 @@ function garantirTabelasCrediario(): void
         }
     }
 
+    if (!$colunasOk) {
+        return;   // tenta de novo na próxima página (fora da transação)
+    }
+    importarCrediarioAntigo();
+
     $pronto = true;
+}
+
+/**
+ * Parcelas do crediário do sistema antigo que ainda estavam EM ABERTO entram nesta tabela (uma vez só cada:
+ * o código da linha antiga fica em ID_PARCELA_ANTIGA). A tabela antiga não é alterada.
+ *
+ * No sistema antigo cada parcela é uma linha de FORMA_PAGAMENTO_VENDA com a forma CREDIÁRIO; em aberto =
+ * sem Cred_DAT_PAGAMENTO. Ficam de fora:
+ *   - parcelas de vendas canceladas (eram lixo do sistema antigo);
+ *   - linhas gravadas por este sistema (já têm parcela aqui, ligada por CODIGO_PAGAMENTO_VENDA, ou a venda já
+ *     tem carnê feito aqui).
+ * Parcelas de acordo (renegociação, CODIGO_VENDA = 0 no sistema antigo) formam um carnê por acordo, com
+ * CODIGO_VENDA = -nº do acordo. Restos de pagamento parcial ("Gerada Parcial") entram como parcela normal.
+ * Os números das parcelas são refeitos (1, 2, 3...) pela ordem de vencimento dentro de cada carnê.
+ */
+function importarCrediarioAntigo(): void
+{
+    $pdo = conectar();
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' && !getenv('CLAUDRESS_TESTE_CREDIARIO_ANTIGO')) {
+        return;   // testes automáticos: não há sistema antigo
+    }
+
+    try {
+        $antigas = consultar(
+            "SELECT f.CODIGO, f.CODIGO_CLIENTE, f.CODIGO_VENDA, f.CODIGO_ACORDO, f.NUMERO_DOCUMENTO, f.DAT_VENC, f.VALOR,
+                    v.DATA AS DATA_VENDA, v.CODIGO_CLIENTE AS CLIENTE_VENDA
+               FROM FORMA_PAGAMENTO_VENDA f
+               LEFT JOIN VENDAS v ON v.CODIGO_VENDA = f.CODIGO_VENDA
+              WHERE f.TIPO_FORMA_PGTO IN ('CREDIÁRIO', 'CREDIARIO')
+                AND f.Cred_DAT_PAGAMENTO IS NULL
+                AND f.VALOR > 0
+                AND f.DAT_VENC IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM CREDIARIO_PARCELA x WHERE x.ID_PARCELA_ANTIGA = f.CODIGO)
+                AND NOT EXISTS (SELECT 1 FROM CREDIARIO_PARCELA x WHERE x.CODIGO_PAGAMENTO_VENDA = f.CODIGO)"
+        );
+    } catch (PDOException $e) {
+        return;   // banco sem as colunas do sistema antigo
+    }
+    if (empty($antigas)) {
+        return;
+    }
+
+    // Agrupa por carnê: venda (CODIGO_VENDA > 0) ou acordo (-nº do acordo)
+    $carnes = [];
+    foreach ($antigas as $a) {
+        $venda = (int) $a['CODIGO_VENDA'];
+        if ($venda > 0) {
+            if ($a['DATA_VENDA'] === null) {
+                continue;   // venda não existe mais
+            }
+            $carne = $venda;
+        } else {
+            $acordo = (int) $a['CODIGO_ACORDO'];
+            if ($acordo <= 0) {
+                continue;   // sem venda e sem acordo: não dá para saber de onde veio
+            }
+            $carne = -$acordo;
+        }
+        $carnes[$carne][] = $a;
+    }
+    if (empty($carnes)) {
+        return;
+    }
+
+    // Vendas canceladas e vendas com carnê feito neste sistema ficam de fora
+    $vendas = array_values(array_filter(array_keys($carnes), fn($c) => $c > 0));
+    if (!empty($vendas)) {
+        $marcas = implode(',', array_fill(0, count($vendas), '?'));
+        foreach (consultar("SELECT CODIGO_VENDA FROM VENDAS WHERE CODIGO_VENDA IN ($marcas) AND STATUS_VENDA = 'Cancelado'", $vendas) as $l) {
+            unset($carnes[(int) $l['CODIGO_VENDA']]);
+        }
+        foreach (consultar("SELECT DISTINCT CODIGO_VENDA FROM CREDIARIO_PARCELA WHERE CODIGO_VENDA IN ($marcas) AND ID_PARCELA_ANTIGA IS NULL", $vendas) as $l) {
+            unset($carnes[(int) $l['CODIGO_VENDA']]);
+        }
+    }
+    if (empty($carnes)) {
+        return;
+    }
+
+    $grava = function () use ($carnes) {
+        $agora = date('Y-m-d H:i:s');
+        foreach ($carnes as $carne => $parcelas) {
+            usort($parcelas, fn($a, $b) => strcmp((string) $a['DAT_VENC'], (string) $b['DAT_VENC']) ?: ((int) $a['CODIGO'] <=> (int) $b['CODIGO']));
+            $ja    = (int) consultarValor('SELECT COALESCE(MAX(NUMERO), 0) FROM CREDIARIO_PARCELA WHERE CODIGO_VENDA = :v', [':v' => $carne]);
+            $total = $ja + count($parcelas);
+            foreach ($parcelas as $i => $a) {
+                $cliente = $a['CODIGO_CLIENTE'] !== null ? (int) $a['CODIGO_CLIENTE'] : ($a['CLIENTE_VENDA'] !== null ? (int) $a['CLIENTE_VENDA'] : null);
+                $criado  = $carne > 0 && $a['DATA_VENDA'] ? substr((string) $a['DATA_VENDA'], 0, 10) . ' 00:00:00' : $agora;
+                executar(
+                    'INSERT INTO CREDIARIO_PARCELA
+                        (CODIGO_VENDA, CODIGO_CLIENTE, NUMERO, TOTAL_PARCELAS, VENCIMENTO, VALOR, VALOR_ABATIDO, STATUS,
+                         CODIGO_PAGAMENTO_VENDA, CRIADO_EM, OBSERVACAO, ID_PARCELA_ANTIGA, DOCUMENTO_ANTIGO)
+                     VALUES (:venda, :cliente, :num, :total, :venc, :valor, 0, :status, NULL, :criado, NULL, :antiga, :doc)',
+                    [
+                        ':venda' => $carne, ':cliente' => $cliente, ':num' => $ja + $i + 1, ':total' => $total,
+                        ':venc' => substr((string) $a['DAT_VENC'], 0, 10), ':valor' => paraBanco((float) $a['VALOR']),
+                        ':status' => PARCELA_ABERTA, ':criado' => $criado, ':antiga' => (int) $a['CODIGO'],
+                        ':doc' => mb_substr((string) $a['NUMERO_DOCUMENTO'], 0, 30),
+                    ]
+                );
+            }
+            if ($ja > 0) {
+                executar('UPDATE CREDIARIO_PARCELA SET TOTAL_PARCELAS = :t WHERE CODIGO_VENDA = :v', [':t' => $total, ':v' => $carne]);
+            }
+        }
+    };
+
+    if (conectar()->inTransaction()) {
+        $grava();
+    } else {
+        emTransacao($grava);
+    }
+}
+
+/** O carnê é de um acordo do sistema antigo (sem venda)? */
+function carneDeAcordo(int $codigoVenda): bool
+{
+    return $codigoVenda < 0;
+}
+
+/** Nome do carnê para mostrar: "venda #123" ou "acordo nº 7087 (sistema antigo)". */
+function rotuloCarne(int $codigoVenda): string
+{
+    return carneDeAcordo($codigoVenda)
+        ? 'acordo nº ' . (-$codigoVenda) . ' (sistema antigo)'
+        : 'venda #' . $codigoVenda;
 }
 
 // ---------- Regras de cálculo ----------
@@ -284,7 +432,7 @@ function baixarParcela(int $id, string $data, string $forma, string $obs = '', ?
         if ($p === null) {
             throw new RuntimeException('Parcela não encontrada.');
         }
-        $rotulo = 'A parcela ' . $p['NUMERO'] . '/' . $p['TOTAL_PARCELAS'] . ' da venda #' . $p['CODIGO_VENDA'];
+        $rotulo = 'A parcela ' . $p['NUMERO'] . '/' . $p['TOTAL_PARCELAS'] . ' do ' . rotuloCarne((int) $p['CODIGO_VENDA']);
         if ($p['STATUS'] !== PARCELA_ABERTA) {
             throw new RuntimeException($rotulo . ' já não está em aberto.');
         }
@@ -298,7 +446,7 @@ function baixarParcela(int $id, string $data, string $forma, string $obs = '', ?
         $seguintes = parcelasSeguintesEmAberto($p);
         $totalSeg  = array_sum(array_map(fn($s) => (int) round(saldoParcela($s) * 100), $seguintes));
         if ($pagoCent > $saldoCent + $totalSeg) {
-            throw new RuntimeException('O valor pago (' . formatarMoeda($pagoCent / 100) . ') é maior que tudo o que falta desta venda ('
+            throw new RuntimeException('O valor pago (' . formatarMoeda($pagoCent / 100) . ') é maior que tudo o que falta deste carnê ('
                 . formatarMoeda(($saldoCent + $totalSeg) / 100) . ').');
         }
 
@@ -706,6 +854,8 @@ function listarCrediarios(array $f, int $limiteCarnes = 200): array
         if (ctype_digit($f['busca'])) {
             $cond[] = 'p.CODIGO_VENDA = :busca_cod';
             $params[':busca_cod'] = (int) $f['busca'];
+            $cond[] = 'p.CODIGO_VENDA = :busca_acordo';   // nº do acordo do sistema antigo
+            $params[':busca_acordo'] = -(int) $f['busca'];
         }
         if (strlen($digitos) >= 6) {
             $cond[] = 'c.CPF LIKE :busca_cpf';
@@ -730,14 +880,14 @@ function listarCrediarios(array $f, int $limiteCarnes = 200): array
     $params[':limite'] = $limiteCarnes;
 
     $vendas = consultar(
-        "SELECT p.CODIGO_VENDA, MAX(v.DATA) AS DATA
+        "SELECT p.CODIGO_VENDA, COALESCE(MAX(v.DATA), MIN(p.CRIADO_EM)) AS DATA
            FROM CREDIARIO_PARCELA p
-           JOIN VENDAS v ON v.CODIGO_VENDA = p.CODIGO_VENDA
+           LEFT JOIN VENDAS v ON v.CODIGO_VENDA = p.CODIGO_VENDA
            LEFT JOIN CLIENTE c ON c.CODIGO = p.CODIGO_CLIENTE
           WHERE " . implode(' AND ', $where) . "
           GROUP BY p.CODIGO_VENDA
           $having
-          ORDER BY MAX(v.DATA) DESC, p.CODIGO_VENDA DESC
+          ORDER BY DATA DESC, p.CODIGO_VENDA DESC
           LIMIT :limite",
         $params
     );
@@ -751,7 +901,7 @@ function listarCrediarios(array $f, int $limiteCarnes = 200): array
     $linhas = consultar(
         "SELECT p.*, v.DATA AS DATA_VENDA, v.TOTAL AS TOTAL_VENDA, c.NOME AS CLIENTE_NOME
            FROM CREDIARIO_PARCELA p
-           JOIN VENDAS v ON v.CODIGO_VENDA = p.CODIGO_VENDA
+           LEFT JOIN VENDAS v ON v.CODIGO_VENDA = p.CODIGO_VENDA
            LEFT JOIN CLIENTE c ON c.CODIGO = p.CODIGO_CLIENTE
           WHERE p.CODIGO_VENDA IN ($marcas)
           ORDER BY p.CODIGO_VENDA, p.NUMERO",
@@ -771,8 +921,9 @@ function listarCrediarios(array $f, int $limiteCarnes = 200): array
         $c = &$clientes[$cli];
         if (!isset($c['CARNES'][$venda])) {
             $c['CARNES'][$venda] = [
-                'CODIGO_VENDA' => $venda, 'DATA' => $l['DATA_VENDA'], 'TOTAL_VENDA' => (float) $l['TOTAL_VENDA'],
+                'CODIGO_VENDA' => $venda, 'DATA' => $l['DATA_VENDA'] ?? $l['CRIADO_EM'], 'TOTAL_VENDA' => (float) $l['TOTAL_VENDA'],
                 'TOTAL_CREDIARIO' => 0.0, 'ABERTO' => 0.0, 'PAGO' => 0.0, 'ABATIDO' => 0.0, 'PARCELAS' => [],
+                'ACORDO' => carneDeAcordo($venda), 'ANTIGO' => false,
             ];
         }
         $carne = &$c['CARNES'][$venda];
@@ -780,6 +931,9 @@ function listarCrediarios(array $f, int $limiteCarnes = 200): array
         $l['SALDO']  = saldoParcela($l);
         $l['ATRASO'] = diasDeAtraso($l, $hoje);
         $carne['TOTAL_CREDIARIO'] += (float) $l['VALOR'];
+        if (!empty($l['ID_PARCELA_ANTIGA'])) {
+            $carne['ANTIGO'] = true;
+        }
         $carne['ABATIDO']         += (float) $l['VALOR_ABATIDO'];
         if ($l['STATUS'] === PARCELA_ABERTA) {
             $carne['ABERTO'] += $l['SALDO'];

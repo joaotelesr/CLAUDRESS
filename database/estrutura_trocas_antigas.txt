@@ -1,0 +1,236 @@
+RELATÓRIO — Estrutura de trocas/devoluções/créditos antigos (banco FaloPro)
+Gerado em 2026-12-02. Somente leitura (nenhuma alteração feita no banco).
+MySQL local (XAMPP) estava rodando.
+
+==========================================================================
+1) SHOW TABLES (138 tabelas)
+==========================================================================
+acordo, aparelhosat, bandeira_cartoes, brinde, caixa_geral, caixa_historico,
+caixa_movimento, caixa_tipopagamento, casos, cheque, cliente, cliente_contatos,
+cliente_referencia, cliente_tipo_origem, cliente_tipo_profissao,
+cobranca_historico, cobranca_script, colecao, comprador, configuracao,
+configuracao_terminal, contagem_estoque, contagem_estoque_itens,
+contagem_estoque_itens_nao_estoque, controle_updates, cores,
+crediario_parcela, credito_cliente, creditos, creditos_itens,
+desconsideratroco, devolucao, devolucao_item, entrega_venda, envio_melhorenvio,
+extrato_banco, extrato_banco_itens, financ_banco, financ_contasapagar,
+forma_pagamento, forma_pagamento_adquirente, forma_pagamento_adquirente_bandeira,
+forma_pagamento_adquirente_bandeira_pacelas, forma_pagamento_crediario_parcelado,
+forma_pagamento_venda, frete_cotacao_venda, funcaosat, funcionarios_usuarios,
+grupos, grupos_ecommerce, historico_advogado, itens_venda, itens_venda_bkp,
+limite_crediario_cliente, log_carda_produtos_ecommerce, loja, loja_referencia,
+marca, melhorenvio_config, metas, mkt_campanha, mkt_campanha_filtros,
+mkt_campanha_lista, mkt_campanha_motivos, mkt_filtros, modelo_controle,
+modelo_resultado, movimentosat, nfce_geral, nfce_lote,
+nfce_notafiscalreferenciada, nfce_pagamento, nfce_produto, nfe_cidadeibge,
+nfe_emitente, nfe_geral, nfe_lote, nfe_ncm_cest, nfe_notafiscalreferenciada,
+nfe_pagamento, nfe_produto, nfe_webservice, ponto_digital_registro, produtos,
+produtos_categorias_ecommerce, produtos_concerto, produtos_desejado,
+produtos_ecommerce, produtos_nota, produtos_nota_entrada, promocao,
+promocao_itens, publico_alvo, reempressaoetiqueta, sat, sat_cadastroempresa,
+sat_ibpt_aliquota_ncm, sms_disparo, spc, subgrupo, taxa_cartoes,
+tb_financ_categoria, tb_financ_contacaixa, tb_financ_geral,
+tb_financ_subcategoria, tb_medico, tb_transferencia, tb_transferencia_conferencia,
+tb_transferencia_conferencia_itens, tb_transferencia_itens, tipo_contatos,
+tmp_imprime_base, tmp_imprime_impar, tmp_imprime_par, tmp_re_imprime_base,
+transportadora, updatefalo, valepresente, vendas
+
+==========================================================================
+2) Tabelas com DEVOL / TROCA / CREDIT / VALE / HAVER / SALDO no nome
+==========================================================================
+Nenhuma tabela com TROCA, HAVER ou SALDO no nome ("desconsideratroco" = troco, não troca).
+Encontradas: creditos, creditos_itens, valepresente (legado) +
+devolucao, devolucao_item, credito_cliente (novas, nossas).
+("crediario_*" não é crédito de troca — é crediário/parcelas.)
+
+--------------------------------------------------------------------------
+2.1 creditos  (LEGADO — é aqui que ficam os créditos de troca)  — 214 linhas
+--------------------------------------------------------------------------
+CREATE TABLE `creditos` (
+  `CODIGO` int(11) NOT NULL AUTO_INCREMENT,
+  `LOJA` int(11), `CODIGO_VENDA` int(11), `CODIGO_CAIXA` int(11),
+  `CODIGO_CLIENTE` int(11), `CODIGO_BARRAS` varchar(255),
+  `DESCRICAO` longtext, `VALOR` decimal(18,2), `DATA` date,
+  `DATA_VALIDADE` date, `OBSERVACAO` longtext, `CODIGO_USUARIO` int(11),
+  `STATUS` longtext, `DATA_BAIXA` date, `VALOR_BAIXADO` decimal(10,2),
+  `CODIGO_CAIXA_BAIXA` int(11), `CODIGO_USUARIO_BAIXA` int(11),
+  `CODIGO_VENDA_BAIXA` int(11), `CODIGO_CRED_BAIXA` varchar(100),
+  `CODIGO_PAI` varchar(100),
+  PRIMARY KEY (`CODIGO`)
+) ENGINE=InnoDB AUTO_INCREMENT=2210 utf8mb4_unicode_ci
+
+STATUS (GROUP BY):
+  STATUS                 n    SUM(VALOR)  SUM(VALOR_BAIXADO)  DATA min..max
+  NULL                  18        NULL         NULL            (linhas vazias: só CODIGO/LOJA)
+  Aberto                20     2227.16         NULL            2024-05-15..2026-10-25
+  Cancelado             14     2363.53         NULL            2024-05-15..2026-05-31
+  Devolvido o Dinheiro   6     1099.00         NULL            2021-09-22..2026-07-30
+  Utilizado            156    28542.58     28542.58            2024-05-13..2026-11-19
+
+Outros fatos:
+  - 20 linhas sem CODIGO_CLIENTE (são as 18 vazias + 2).
+  - CODIGO_VENDA (venda de origem) é SEMPRE NULL no cabeçalho; a venda de origem está em creditos_itens.CODIGO_VENDA.
+  - CODIGO_CRED_BAIXA sempre NULL. CODIGO_PAI preenchido em 13 linhas: é o crédito "filho"
+    com o saldo restante quando um crédito foi usado parcialmente (ex.: 2054/2055 com PAI=2053).
+  - DESCRICAO/OBSERVACAO = "Tabela Itens" nos registros recentes. Validade = DATA + 30 dias.
+  - Créditos "Aberto": 20 créditos, 20 clientes distintos, total R$ 2.227,16 — TODOS já vencidos
+    (DATA_VALIDADE < hoje). Maior: cliente 74685 R$ 463,96 (venceu 2024-09-20); mais recente:
+    cliente 79148 R$ 99,80 (venceu 2026-11-24).
+
+8 linhas recentes (IDs de cliente mantidos; sem dados pessoais nesta tabela):
+CODIGO LOJA VENDA CAIXA CLIENTE VALOR  DATA       VALIDADE   STATUS               DATA_BAIXA VLR_BAIXADO CX_BAIXA VENDA_BAIXA
+2209   1    NULL  1     69511   79.91  2026-11-19 2026-12-19 Utilizado            2026-11-24 79.91       1        123715
+2208   1    NULL  1     79148   99.80  2026-10-25 2026-11-24 Aberto               NULL       NULL        NULL     NULL
+2207   1    NULL  1     29118  169.90  2026-10-19 2026-11-18 Utilizado            2026-11-03 169.90      1        123659
+2206   1    NULL  1     74648  189.90  2026-09-22 2026-10-22 Utilizado            2026-09-22 189.90      1        123605
+2205   1    NULL  1     58299   59.90  2026-08-28 2026-09-27 Aberto               NULL       NULL        NULL     NULL
+2204   1    NULL  1     21958  199.90  2026-08-07 2026-09-06 Utilizado            2026-09-30 199.90      1        123628
+2203   1    NULL  1     29118  169.90  2026-08-07 2026-09-06 Utilizado            2026-08-14 169.90      1        123566
+2202   1    NULL  1     21958  159.90  2026-07-30 2026-08-29 Devolvido o Dinheiro NULL       NULL        NULL     NULL
+(CODIGO_BARRAS, CODIGO_CRED_BAIXA, CODIGO_PAI = NULL nessas 8; USUARIO=1)
+
+--------------------------------------------------------------------------
+2.2 creditos_itens  (LEGADO — peças devolvidas que geraram o crédito) — 285 linhas
+--------------------------------------------------------------------------
+CREATE TABLE `creditos_itens` (
+  `CODIGO` int(11) NOT NULL AUTO_INCREMENT,
+  `CODIGO_CREDITOS` int(11), `LOJA` int(11), `CODIGO_VENDA` int(11),
+  `CODIGO_PRODUTO` int(11), `CODIGO_BARRAS` varchar(255),
+  `DESCRICAO` longtext, `VALOR` decimal(18,2), `OBSERVACAO` longtext,
+  `STATUS_ITENS_CREDITOS` longtext,
+  PRIMARY KEY (`CODIGO`)
+) ENGINE=InnoDB AUTO_INCREMENT=1282 utf8mb4_unicode_ci
+
+STATUS_ITENS_CREDITOS: Ativo = 285 (R$ 34.691,47) — único valor.
+185 créditos distintos têm itens; 0 itens órfãos.
+Todos os 285 CODIGO_VENDA existem em vendas e o par (CODIGO_VENDA, CODIGO_PRODUTO) existe em itens_venda.
+Sem quantidade nem CODIGO_ITEM_VENDA: 1 linha = 1 peça (peças repetidas = linhas repetidas).
+
+8 linhas recentes:
+CODIGO CRED  LOJA VENDA  PRODUTO BARRAS DESCRICAO                               VALOR  STATUS
+1281   2209  1    123643 25866   025866 Saida de Praia PLUS                     79.91  Ativo
+1280   2208  1    123634 26072   026072 Blusa decote v brilho monsenhor         49.90  Ativo
+1279   2208  1    123634 26072   026072 Blusa decote v brilho monsenhor         49.90  Ativo
+1278   2207  1    123606 26069   026069 Conjunto Soloncarg3                    169.90  Ativo
+1277   2206  1    123571 25615   025615 Vestido MANGA plus farm GRAZY GOUVEIA  189.90  Ativo
+1276   2205  1    123562 26045   026045 Blusa mabel PLUS                        59.90  Ativo
+1275   2204  1    123541 25847   025847 Linho Conjunto saia e blusa plus       199.90  Ativo
+1274   2203  1    123488 26048   026048 Saia Xadrez GG (maior)                 169.90  Ativo
+
+Soma itens x cabeçalho por status (diferenças por descontos/créditos parciais):
+  NULL 18 cab. / itens 309.80 ; Aberto 2227.16 / 2092.36 ; Cancelado 2363.53 / 2693.13 ;
+  Devolvido o Dinheiro 1099.00 / 1099.00 ; Utilizado 28542.58 / 28497.18
+
+--------------------------------------------------------------------------
+2.3 valepresente (LEGADO) — 0 linhas (vazia; sem PRIMARY KEY)
+--------------------------------------------------------------------------
+CREATE TABLE `valepresente` (
+  `CODIGO` int(11) NOT NULL, `LOJA` int(11), `CODIGO_CAIXA` int(11),
+  `CODIGO_CLIENTE_COMPRA` int(11), `VALOR` decimal(18,2), `DATA` date,
+  `DATA_VALIDADE` date, `OBSERVACAO` longtext, `CODIGO_USUARIO` int(11),
+  `STATUS` longtext, `DATA_BAIXA` date, `VALOR_BAIXADO` decimal(10,2),
+  `CODIGO_CAIXA_BAIXA` int(11), `CODIGO_USUARIO_BAIXA` int(11),
+  `CODIGO_VENDA_BAIXA` int(11), `CODIGO_CLIENTE_BAIXA` int(11),
+  `CODIGO_CRED_BAIXA` varchar(100), `CODIGO_PAI` varchar(100)
+) ENGINE=InnoDB utf8mb4_unicode_ci
+
+--------------------------------------------------------------------------
+2.4 devolucao (NOVA) — 1 linha
+--------------------------------------------------------------------------
+CREATE TABLE `devolucao` (
+  `ID` int(11) NOT NULL AUTO_INCREMENT, `DATA` datetime NOT NULL,
+  `CODIGO_VENDA` int(11) NOT NULL, `CODIGO_CLIENTE` int(11),
+  `TIPO` varchar(20) NOT NULL, `MOTIVO` varchar(60), `REEMBOLSO` varchar(30),
+  `OBSERVACAO` varchar(255), `PECAS` decimal(12,3) NOT NULL,
+  `VALOR` decimal(12,2) NOT NULL, `CODIGO_VENDA_TROCA` int(11),
+  `CODIGO_USUARIO` int(11), PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 utf8mb4_general_ci
+TIPO: Credito = 1
+Linha: ID 1 | 2026-11-27 10:56:43 | venda 123725 | cliente 80525 | Credito | Outro | Crédito na loja | 1.000 pç | 20.00 | troca NULL | usuário 1
+
+--------------------------------------------------------------------------
+2.5 devolucao_item (NOVA) — 1 linha
+--------------------------------------------------------------------------
+CREATE TABLE `devolucao_item` (
+  `ID` int(11) NOT NULL AUTO_INCREMENT, `ID_DEVOLUCAO` int(11) NOT NULL,
+  `CODIGO_ITEM_VENDA` int(11) NOT NULL, `CODIGO_PRODUTO` int(11) NOT NULL,
+  `DESCRICAO` varchar(255), `TAMANHO` varchar(30), `QUANT` decimal(12,3) NOT NULL,
+  `VALOR_UNIT` decimal(12,2) NOT NULL, `VALOR_TOTAL` decimal(12,2) NOT NULL,
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 utf8mb4_general_ci
+Linha: ID 1 | devolução 1 | item_venda 410206 | produto 26035 | Gloss | NULL | 1.000 | 20.00 | 20.00
+
+--------------------------------------------------------------------------
+2.6 credito_cliente (NOVA) — 1 linha
+--------------------------------------------------------------------------
+CREATE TABLE `credito_cliente` (
+  `ID` int(11) NOT NULL AUTO_INCREMENT, `CODIGO_CLIENTE` int(11) NOT NULL,
+  `DATA` datetime NOT NULL, `TIPO` varchar(20) NOT NULL,
+  `VALOR` decimal(12,2) NOT NULL, `ID_DEVOLUCAO` int(11), `CODIGO_VENDA` int(11),
+  `DESCRICAO` varchar(255), PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 utf8mb4_general_ci
+TIPO: Entrada = 1
+Linha: ID 1 | cliente 80525 | 2026-11-27 10:56:43 | Entrada | 20.00 | devolução 1 | venda NULL | "Crédito na loja #1 (venda #123725)"
+
+==========================================================================
+3) Colunas com TROCA/DEVOL/CREDITO/SALDO/ABERT/VALE
+==========================================================================
+caixa_geral            SALDO
+caixa_geral            USUARIO_ABERTURA
+caixa_historico        CODIGO_CREDITO
+casos                  DATA_ABERTURA
+casos                  USUARIO_ABERTURA
+crediario_parcela      ID_DEVOLUCAO        (int — coluna nova nossa)
+creditos_itens         CODIGO_CREDITOS
+creditos_itens         STATUS_ITENS_CREDITOS
+credito_cliente        ID_DEVOLUCAO
+devolucao              CODIGO_VENDA_TROCA
+devolucao_item         ID_DEVOLUCAO
+extrato_banco_itens    SALDO
+forma_pagamento_venda  CODIGO_CREDITO
+forma_pagamento_venda  Cred_CODIGO_CREDITO
+(não há colunas com VALE no nome — o vale-presente usa CODIGO_VLPRESENTE)
+
+==========================================================================
+4) Como o legado se liga e onde fica o consumo do crédito
+==========================================================================
+Soma por status: ver 2.1 (Utilizado R$ 28.542,58; Aberto R$ 2.227,16 todos vencidos;
+Cancelado R$ 2.363,53; Devolvido o Dinheiro R$ 1.099,00).
+
+Ligações:
+  creditos.CODIGO_CLIENTE          -> cliente (código do cliente)
+  creditos_itens.CODIGO_CREDITOS   -> creditos.CODIGO
+  creditos_itens.CODIGO_VENDA      -> vendas.CODIGO_VENDA (venda ORIGINAL da peça devolvida)
+  creditos_itens.CODIGO_PRODUTO    -> produtos / itens_venda (casa por venda+produto; não há CODIGO_ITEM_VENDA)
+  creditos.CODIGO_VENDA_BAIXA      -> vendas.CODIGO_VENDA (venda onde o crédito foi USADO) — 156/156 existem
+  creditos.CODIGO_CAIXA_BAIXA / DATA_BAIXA / VALOR_BAIXADO / CODIGO_USUARIO_BAIXA = dados do uso
+  creditos.CODIGO_PAI              -> crédito pai, quando um uso parcial gera um novo crédito com o restante
+
+Registro do consumo em vendas posteriores — SIM, em duas tabelas:
+  forma_pagamento_venda: TIPO_FORMA_PGTO='Credito', TIPO_MOVIMENTO='Pagamento',
+     CODIGO_CREDITO = creditos.CODIGO (varchar). 160 linhas, R$ 28.986,98; 160/160 batem com creditos.
+     4 créditos aparecem 2x (1026, 2049, 2053, 2150) — usos repetidos/parciais.
+     Ex.: crédito 2209 R$79,91 -> fpv venda 123715 'Credito' 79,91 (= CODIGO_VENDA_BAIXA).
+  caixa_historico: CODIGO_CREDITO preenchido em 156 linhas, 'Credito'/'Pagamento', R$ 28.362,38.
+Não existe tabela de extrato/saldo por cliente no legado: o saldo é a soma de creditos com STATUS='Aberto'.
+
+FORMA_PAGAMENTO (todas as linhas):
+LOJA COD TIPO_PAGAMENTO  ENTRADA BLOQUEIO CONSIDERA_CAIXA CONSIDERA_CREDIARIO
+1    1   NULL            0       0        0               1
+1    2   DINHEIRO        0       0        1               1
+1    3   C. DEBITO       0       0        1               1
+1    4   C. CREDITO      0       0        1               1
+1    5   CONDIÇÕES       0       0        0               0
+1    6   CHEQUE          0       0        1               1
+1    7   CREDIÁRIO       0       0        0               0
+1    8   CREDITO         0       0        0               0
+1    9   BRINDE          0       0        0               0
+1    10  VALEPRESENTE    0       0        0               0
+1    11  DEPÓSITO        NULL    NULL     1               1
+1    12  TRANSFERÊNCIA   NULL    NULL     1               1
+1    13  BOLETO          NULL    NULL     1               1
+
+Uso real em forma_pagamento_venda.TIPO_FORMA_PGTO (texto, não código):
+BOLETO 295 | C. CREDITO 4422 | C. DEBITO 46 | CHEQUE 10 | CREDIÁRIO 2240 |
+Credito 160 (R$ 28.986,98) | DEPÓSITO 84 | DINHEIRO 800 | TRANSFERÊNCIA 4807 |
+TROCO 1489 (R$ -23.809,48). Nenhum VALEPRESENTE/BRINDE usado.

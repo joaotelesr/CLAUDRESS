@@ -46,6 +46,17 @@ require __DIR__ . '/includes/cabecalho.php';
     </div>
 <?php endif; ?>
 
+<?php if ($editando): ?>
+    <?php
+    $foneCliente    = $dados['whatsapp'] ?: $dados['celular'];
+    $modelosCliente = substr((string) $dados['data_nasc'], 5, 2) === date('m') ? modelosAniversario() : modelosGerais();
+    ?>
+    <div class="cabecalho-pagina">
+        <p><?= e($dados['nome']) ?><?= $foneCliente ? ' · ' . e(formatarTelefone($foneCliente)) : '' ?></p>
+        <?= botaoMensagem($foneCliente, $dados['nome'], $modelosCliente, false, 'Mandar mensagem') ?>
+    </div>
+<?php endif; ?>
+
 <?php if ($compras): ?>
     <section class="grade-indicadores indicadores-compactos">
         <div class="indicador">

@@ -2,6 +2,7 @@
  * venda.js - Tela de nova venda (vanilla JS)
  * Depende de window.NOVA_VENDA = { formas: [...], estado: {...}, crediario: {...} } definido em nova_venda.php
  * Crediário: a linha de pagamento ganha "nº de parcelas" e "1º vencimento", com a prévia das parcelas.
+ * Busca de peças: campos Nome, Código, Fornecedor e Estoque (buscar.php?tipo=pecas), resultados enquanto digita.
  * Crédito na loja: ao escolher a cliente, busca o saldo (buscar.php?tipo=credito) e mostra "Pagar com crédito da loja".
  */
 (function () {
@@ -52,9 +53,9 @@
                             li.innerHTML = descrever(d);
                             li.addEventListener('mousedown', function (ev) {
                                 ev.preventDefault();
-                                aoEscolher(d);
                                 input.value = '';
                                 lista.hidden = true;
+                                aoEscolher(d);
                             });
                             lista.appendChild(li);
                         });
@@ -66,26 +67,260 @@
         input.addEventListener('blur', function () { setTimeout(function () { lista.hidden = true; }, 150); });
     }
 
-    autocomplete('produto-busca', 'produto-sugestoes', 'produto', function (p) {
+    // ---------- Busca de peças (nome, código, fornecedor e estoque; todos opcionais) ----------
+    // Os resultados aparecem enquanto digita (espera 300 ms sem digitar para não pesar o servidor).
+    function adicionarPeca(p) {
+        if (!(p.estoque > 0)) { return false; }
         var existente = itens.find(function (i) { return i.id === p.id; });
         if (existente) {
-            existente.qtd = Math.min(existente.qtd + 1, existente.estoque);
+            if (existente.qtd >= existente.estoque) { return false; }
+            existente.qtd += 1;
         } else {
             itens.push({ id: p.id, nome: p.nome, tamanho: p.tamanho, preco: p.preco, estoque: p.estoque, qtd: 1 });
         }
         desenhar();
-    }, function (p) {
-        return '<strong>' + escapar(p.nome) + '</strong> <small>Tam. ' + escapar(p.tamanho || '-') +
-               ' · ' + moeda(p.preco) + ' · estoque ' + p.estoque +
-               (p.fornecedor ? ' · ' + escapar(p.fornecedor) : '') + '</small>';
-    });
+        return true;
+    }
 
+    (function buscaPecas() {
+        var campos = { nome: $('busca-nome'), codigo: $('busca-codigo'), fornecedor: $('busca-fornecedor'), fornecedorId: $('busca-fornecedor-id'), estoque: $('busca-estoque') };
+        if (!campos.nome) { return; }
+        var lista = $('busca-lista'), caixa = $('busca-resultados'), info = $('busca-info');
+        var botaoMais = $('busca-mais'), botaoLimpar = $('busca-limpar');
+        var timer = null, chamada = 0, pagina = 1, resultados = [];
+        var textoInicial = info.textContent;
+
+        function filtros() {
+            return {
+                nome: campos.nome.value.trim(), codigo: campos.codigo.value.trim(),
+                fornecedor: campos.fornecedorId.value, fornecedorNome: campos.fornecedorId.value ? '' : campos.fornecedor.value.trim(),
+                estoque: campos.estoque.value
+            };
+        }
+        function temFiltro(f) { return f.nome !== '' || f.codigo !== '' || f.fornecedor !== '' || f.fornecedorNome !== '' || f.estoque !== ''; }
+
+        function qtdNaVenda(id) {
+            var i = itens.find(function (x) { return x.id === id; });
+            return i ? i.qtd : 0;
+        }
+
+        function linha(p) {
+            var tr = document.createElement('tr');
+            var naVenda = qtdNaVenda(p.id);
+            var semEstoque = !(p.estoque > 0);
+            var esgotou = !semEstoque && naVenda >= p.estoque;
+            tr.className = semEstoque ? 'peca-sem-estoque' : '';
+            var detalhes = ['Cód. ' + p.id];
+            if (p.referencia) { detalhes.push('Ref. ' + escapar(p.referencia)); }
+            detalhes.push('Tam. ' + escapar(p.tamanho || '-'));
+            var botao;
+            if (semEstoque) {
+                botao = '<span class="acoes-peca"><span class="selo-sem-estoque">Sem estoque</span>' +
+                    '<button type="button" class="botao botao-secundario botao-pequeno botao-editar-peca" title="Editar a peça (ex.: corrigir o estoque)">Editar</button></span>';
+            } else if (esgotou) {
+                botao = '<span class="texto-suave">Todas na venda</span>';
+            } else {
+                botao = '<button type="button" class="botao botao-primario botao-pequeno">' + (naVenda ? '+1' : 'Adicionar') + '</button>';
+            }
+            tr.innerHTML =
+                '<td class="celula-nome"><strong>' + escapar(p.nome) + '</strong><small>' + detalhes.join(' · ') +
+                (naVenda ? ' · <span class="na-venda">' + naVenda + ' na venda</span>' : '') + '</small></td>' +
+                '<td>' + (p.fornecedor ? escapar(p.fornecedor) : '<span class="texto-suave">-</span>') + '</td>' +
+                '<td class="texto-direita">' + moeda(p.preco) + '</td>' +
+                '<td class="texto-direita">' + (semEstoque ? '0' : p.estoque) + '</td>' +
+                '<td class="texto-direita">' + botao + '</td>';
+            var editar = tr.querySelector('.botao-editar-peca');
+            if (editar) { editar.addEventListener('click', function () { abrirJanelaProduto(p); }); }
+            var b = tr.querySelector('button:not(.botao-editar-peca)');
+            if (b) {
+                b.addEventListener('click', function () {
+                    if (adicionarPeca(p)) { tr.replaceWith(linha(p)); }
+                });
+            }
+            return tr;
+        }
+
+        function desenharResultados(total) {
+            lista.innerHTML = '';
+            resultados.forEach(function (p) { lista.appendChild(linha(p)); });
+            caixa.hidden = resultados.length === 0;
+            if (!resultados.length) {
+                info.textContent = 'Nenhuma peça encontrada com esses filtros.';
+            } else {
+                info.textContent = total === 1 ? '1 peça encontrada.' :
+                    (resultados.length < total ? 'Mostrando ' + resultados.length + ' de ' + total + ' peças encontradas.' : total + ' peças encontradas.');
+            }
+        }
+
+        function buscar(maisUma, aoTerminar) {
+            var f = filtros();
+            botaoLimpar.hidden = !temFiltro(f);
+            if (!temFiltro(f)) {
+                chamada++;
+                resultados = []; lista.innerHTML = ''; caixa.hidden = true; botaoMais.hidden = true;
+                info.textContent = textoInicial;
+                return;
+            }
+            pagina = maisUma ? pagina + 1 : 1;
+            var minha = ++chamada;
+            if (!maisUma) { info.textContent = 'Procurando...'; }
+            var url = 'buscar.php?tipo=pecas&pagina=' + pagina +
+                '&nome=' + encodeURIComponent(f.nome) + '&codigo=' + encodeURIComponent(f.codigo) +
+                '&fornecedor=' + encodeURIComponent(f.fornecedor) + '&fornecedor_nome=' + encodeURIComponent(f.fornecedorNome) + '&estoque=' + encodeURIComponent(f.estoque);
+            fetch(url)
+                .then(function (r) {
+                    return r.text().then(function (t) {
+                        var d = null;
+                        try { d = JSON.parse(t); } catch (e) { d = null; }
+                        if (r.ok && d && d.itens) { return d; }
+                        var msg = d && d.erro ? d.erro : (r.status === 401 ? 'Sua sessão terminou. Recarregue a página e faça login de novo.' :
+                            'Erro no servidor ao buscar as peças (código ' + r.status + ').');
+                        if (!d) { console.error('buscar.php respondeu:', t.slice(0, 500)); }
+                        throw new Error(msg);
+                    });
+                })
+                .then(function (d) {
+                    if (minha !== chamada) { return; }   // resposta antiga: já digitaram outra coisa
+                    resultados = maisUma ? resultados.concat(d.itens || []) : (d.itens || []);
+                    desenharResultados(d.total || 0);
+                    botaoMais.hidden = !d.mais;
+                    if (aoTerminar) { aoTerminar(d); }
+                })
+                .catch(function (erro) {
+                    if (minha !== chamada) { return; }
+                    info.textContent = 'Não foi possível buscar as peças. ' +
+                        (erro && erro.message && !/fetch|network/i.test(erro.message) ? erro.message : 'Confira a conexão e tente de novo.');
+                });
+        }
+
+        function agendar() { clearTimeout(timer); timer = setTimeout(function () { buscar(false); }, 300); }
+
+        campos.nome.addEventListener('input', agendar);
+        campos.codigo.addEventListener('input', agendar);
+        // Fornecedor: digita e aparecem as sugestões (lista da página, sem ir ao servidor).
+        // Enquanto não escolhe um, as peças já são filtradas pelo pedaço do nome digitado.
+        var listaForn = $('fornecedor-sugestoes'), todosForn = window.FORNECEDORES_VENDA || [], marcado = -1;
+        var semAcento = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+        function escolherFornecedor(f) {
+            campos.fornecedorId.value = f ? f.id : '';
+            campos.fornecedor.value = f ? f.nome : '';
+            listaForn.hidden = true;
+            clearTimeout(timer);
+            buscar(false);
+        }
+        function sugerirFornecedores() {
+            var q = semAcento(campos.fornecedor.value.trim());
+            var achados = todosForn.filter(function (f) { return q === '' || semAcento(f.nome).indexOf(q) !== -1; });
+            // quem começa com o que foi digitado vem primeiro
+            achados.sort(function (a, b) { return (semAcento(a.nome).indexOf(q) === 0 ? 0 : 1) - (semAcento(b.nome).indexOf(q) === 0 ? 0 : 1); });
+            achados = achados.slice(0, 15);
+            listaForn.innerHTML = '';
+            marcado = -1;
+            if (!achados.length) {
+                listaForn.innerHTML = '<li class="sugestao-vazia">Nenhum fornecedor com esse nome</li>';
+            }
+            achados.forEach(function (f) {
+                var li = document.createElement('li');
+                li.textContent = f.nome;
+                li.addEventListener('mousedown', function (ev) { ev.preventDefault(); escolherFornecedor(f); });
+                li._forn = f;
+                listaForn.appendChild(li);
+            });
+            listaForn.hidden = false;
+        }
+        campos.fornecedor.addEventListener('input', function () {
+            campos.fornecedorId.value = '';   // mudou o texto: deixa de ser o fornecedor escolhido
+            sugerirFornecedores();
+            agendar();
+        });
+        campos.fornecedor.addEventListener('focus', sugerirFornecedores);
+        campos.fornecedor.addEventListener('blur', function () { setTimeout(function () { listaForn.hidden = true; }, 150); });
+        campos.fornecedor.addEventListener('keydown', function (ev) {
+            var opcoes = Array.prototype.filter.call(listaForn.children, function (li) { return li._forn; });
+            if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+                if (!opcoes.length) { return; }
+                ev.preventDefault();
+                if (listaForn.hidden) { listaForn.hidden = false; }
+                marcado = (marcado + (ev.key === 'ArrowDown' ? 1 : -1) + opcoes.length) % opcoes.length;
+                opcoes.forEach(function (li, i) { li.classList.toggle('sugestao-marcada', i === marcado); });
+                opcoes[marcado].scrollIntoView({ block: 'nearest' });
+            } else if (ev.key === 'Enter') {
+                ev.preventDefault();   // não envia a venda
+                if (!listaForn.hidden && marcado >= 0 && opcoes[marcado]) { escolherFornecedor(opcoes[marcado]._forn); }
+                else if (!listaForn.hidden && opcoes.length === 1) { escolherFornecedor(opcoes[0]._forn); }
+                else { listaForn.hidden = true; clearTimeout(timer); buscar(false); }
+            } else if (ev.key === 'Escape') {
+                listaForn.hidden = true;
+            }
+        });
+        campos.estoque.addEventListener('change', function () { clearTimeout(timer); buscar(false); });
+        // Enter nos campos não envia a venda: busca na hora.
+        // No Código (ex.: leitor de código de barras), se achar uma peça só e com estoque, já adiciona na venda.
+        [campos.nome, campos.codigo].forEach(function (c) {
+            c.addEventListener('keydown', function (ev) {
+                if (ev.key !== 'Enter') { return; }
+                ev.preventDefault();
+                clearTimeout(timer);
+                buscar(false, c !== campos.codigo ? null : function (d) {
+                    if (d.total === 1 && d.itens.length === 1 && adicionarPeca(d.itens[0])) {
+                        campos.codigo.value = '';
+                        buscar(false);
+                    }
+                });
+            });
+        });
+        botaoMais.addEventListener('click', function () { buscar(true); });
+
+        // ---------- Janela para editar a peça (mesma tela de Produtos, sem sair da venda) ----------
+        var janela = $('janela-produto'), quadro = $('janela-produto-quadro');
+        function abrirJanelaProduto(p) {
+            if (!janela) { window.open('produto_form.php?id=' + encodeURIComponent(p.id), '_blank'); return; }
+            $('janela-produto-titulo').textContent = 'Editar peça: ' + p.nome + (p.tamanho ? ' (Tam. ' + p.tamanho + ')' : '');
+            quadro.src = 'produto_form.php?janela=1&id=' + encodeURIComponent(p.id);
+            janela.hidden = false;
+            document.body.classList.add('com-janela');
+        }
+        function fecharJanelaProduto() {
+            if (!janela || janela.hidden) { return; }
+            janela.hidden = true;
+            quadro.src = 'about:blank';
+            document.body.classList.remove('com-janela');
+        }
+        if (janela) {
+            $('janela-produto-fechar').addEventListener('click', fecharJanelaProduto);
+            janela.addEventListener('mousedown', function (ev) { if (ev.target === janela) { fecharJanelaProduto(); } });
+            document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { fecharJanelaProduto(); } });
+            window.addEventListener('message', function (ev) {
+                if (ev.origin !== window.location.origin || !ev.data || ev.data.tipo !== 'produto-janela') { return; }
+                fecharJanelaProduto();
+                if (ev.data.acao === 'salvo') {
+                    clearTimeout(timer);
+                    buscar(false, function () { info.textContent = 'Peça salva. ' + info.textContent; });
+                }
+            });
+        }
+        botaoLimpar.addEventListener('click', function () {
+            campos.nome.value = ''; campos.codigo.value = ''; campos.fornecedor.value = ''; campos.fornecedorId.value = ''; campos.estoque.value = '';
+            buscar(false);
+            campos.nome.focus();
+        });
+        // Quando um item sai da venda ou muda a quantidade, atualiza o "na venda" da lista
+        document.addEventListener('itens-alterados', function () {
+            if (resultados.length) { lista.innerHTML = ''; resultados.forEach(function (p) { lista.appendChild(linha(p)); }); }
+        });
+    })();
+
+    // A cliente escolhida fica escrita no próprio campo de busca (com destaque).
+    // Se apagar ou mudar o texto, a escolha é desfeita e a busca recomeça.
+    var nomeClienteEscolhida = '';
     function escolherCliente(c) {
         $('cliente-id').value = c ? c.id : '';
+        var campoCliente = $('cliente-busca');
+        nomeClienteEscolhida = c ? String(c.nome || '') : '';
+        if (c) { campoCliente.value = nomeClienteEscolhida; }
+        campoCliente.classList.toggle('campo-escolhido', !!c);
         var rotulo = $('cliente-escolhido');
-        rotulo.innerHTML = c ? 'Cliente: <strong>' + escapar(c.nome) + '</strong> <a href="#" id="remover-cliente">remover</a>' : '';
-        var rem = $('remover-cliente');
-        if (rem) { rem.addEventListener('click', function (e) { e.preventDefault(); escolherCliente(null); }); }
+        if (rotulo) { rotulo.textContent = ''; }
         mostrarCredito(c && typeof c.credito === 'number' ? cent(c.credito) : null);
         // Avisa o cálculo de frete (frete_venda.js) que a cliente mudou
         document.dispatchEvent(new CustomEvent('cliente-escolhida', { detail: c || null }));
@@ -123,6 +358,9 @@
         resumo();
     }
 
+    $('cliente-busca').addEventListener('input', function () {
+        if ($('cliente-id').value !== '') { escolherCliente(null); }   // mexeu no texto: desfaz a escolha
+    });
     autocomplete('cliente-busca', 'cliente-sugestoes', 'cliente', escolherCliente, function (c) {
         return '<strong>' + escapar(c.nome) + '</strong> <small>' + escapar(c.cpf) + '</small>';
     });
@@ -145,13 +383,14 @@
                 var n = parseInt(e.target.value, 10);
                 it.qtd = isNaN(n) || n < 1 ? 1 : n;
                 resumo();
+                document.dispatchEvent(new CustomEvent('itens-alterados'));
                 tr.children[3].innerHTML = '<strong>' + moeda(it.preco * it.qtd) + '</strong>';
             });
             tr.querySelector('button').addEventListener('click', function () { itens.splice(idx, 1); desenhar(); });
             corpo.appendChild(tr);
         });
         $('itens-vazio').hidden = itens.length > 0;
-        $('tabela-itens').hidden = itens.length === 0;
+        $('tabela-itens').hidden = itens.length === 0;        document.dispatchEvent(new CustomEvent('itens-alterados'));
     }
 
     // ---------- Pagamentos ----------
@@ -339,7 +578,7 @@
     var botaoCondicao = $('condicao');
     if (botaoCondicao) {
         botaoCondicao.addEventListener('click', function (ev) {
-            var nome = ($('cliente-escolhido').querySelector('strong') || {}).textContent || 'a cliente';
+            var nome = nomeClienteEscolhida || 'a cliente';
             if (!window.confirm('Deixar estas peças em condição para ' + nome + '? Elas saem do estoque e o pagamento fica para depois.')) {
                 ev.preventDefault();
             }

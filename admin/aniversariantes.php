@@ -95,6 +95,7 @@ require __DIR__ . '/includes/cabecalho.php';
                             <td><?= $fone ? e(formatarTelefone($fone)) : '-' ?></td>
                             <td>
                                 <div class="acoes">
+                                    <?= botaoMensagem($fone, $c['NOME'], modelosAniversario(), true, 'Parabéns') ?>
                                     <a href="cliente_form.php?id=<?= (int) $c['CODIGO'] ?>" class="botao botao-secundario botao-pequeno" title="Ver cadastro">
                                         <?= icone('editar', 16) ?>
                                     </a>

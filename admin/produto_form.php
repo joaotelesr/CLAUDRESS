@@ -2,14 +2,30 @@
 /**
  * produto_form.php - Cadastro e edição de produto (tabela PRODUTOS)
  * Categoria, subgrupo e fornecedor novos podem ser criados aqui mesmo ("+ Nova"), via produto_cadastro_rapido.php.
+ * produto_form.php?id=ID&janela=1 abre só o formulário, dentro da janela da Nova venda: ao salvar ou cancelar,
+ * avisa a Nova venda (postMessage) em vez de ir para a lista de produtos.
  */
 require_once __DIR__ . '/../config/config.php';
 require_once RAIZ_PROJETO . '/funcoes/produtos_funcoes.php';
 
-$id      = (int) ($_GET['id'] ?? 0);
+$id         = (int) ($_GET['id'] ?? 0);
+$modoJanela = ($_GET['janela'] ?? '') === '1';
+
+/** Avisa a Nova venda (página que abriu a janela) e encerra. $acao = 'salvo' | 'fechar'. */
+function avisarJanela(string $acao, int $id, string $texto = ''): void
+{
+    $msg = json_encode(['tipo' => 'produto-janela', 'acao' => $acao, 'id' => $id, 'texto' => $texto], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+    echo '<!DOCTYPE html><html lang="pt-BR"><meta charset="UTF-8"><body><script>'
+        . 'try { window.parent.postMessage(' . $msg . ', window.location.origin); } catch (e) {}'
+        . '</script><p style="font-family:sans-serif">' . e($texto) . '</p></body></html>';
+    exit;
+}
 $linha   = $id > 0 ? buscarProduto($id) : null;
 
 if ($id > 0 && $linha === null) {
+    if ($modoJanela) {
+        avisarJanela('fechar', $id, 'Produto não encontrado.');
+    }
     definirMensagem('erro', 'Produto não encontrado.');
     redirecionar('produtos.php');
 }
@@ -24,7 +40,10 @@ if (ehPost()) {
 
     if (empty($erros)) {
         try {
-            salvarProduto($dados);
+            $salvo = salvarProduto($dados);
+            if ($modoJanela) {
+                avisarJanela('salvo', (int) ($salvo ?: $id), 'Produto atualizado com sucesso.');
+            }
             definirMensagem('sucesso', $editando ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.');
             redirecionar('produtos.php');
         } catch (PDOException $e) {
@@ -144,12 +163,24 @@ require __DIR__ . '/includes/cabecalho.php';
     </div>
 
     <div class="formulario-acoes">
-        <a href="produtos.php" class="botao botao-secundario">Cancelar</a>
+        <?php if ($modoJanela): ?>
+            <button type="button" class="botao botao-secundario" id="janela-cancelar">Cancelar</button>
+        <?php else: ?>
+            <a href="produtos.php" class="botao botao-secundario">Cancelar</a>
+        <?php endif; ?>
         <button type="submit" class="botao botao-primario">Salvar produto</button>
     </div>
 </form>
 
 <?php require __DIR__ . '/includes/rodape.php'; ?>
+<?php if ($modoJanela): ?>
+<script>
+// Dentro da janela da Nova venda: "Cancelar" só fecha a janela
+document.getElementById('janela-cancelar').addEventListener('click', function () {
+    window.parent.postMessage({ tipo: 'produto-janela', acao: 'fechar', id: <?= (int) $id ?> }, window.location.origin);
+});
+</script>
+<?php endif; ?>
 <script>
 // Cadastro rápido ("+ Nova") — o código fica aqui dentro para não depender de outro arquivo
 /**

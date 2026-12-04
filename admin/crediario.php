@@ -5,7 +5,8 @@
  * Ações (somente via POST): dar baixa numa parcela (data, forma e valor que a cliente pagou) e desfazer a baixa.
  * Depois da baixa abre o detalhe dela (crediario_baixa.php), com o comprovante para imprimir.
  * Se o valor pago for menor ou maior que a parcela, a diferença é recalculada nas parcelas seguintes em aberto.
- * A tabela CREDIARIO_PARCELA é criada sozinha na primeira vez que a tela é aberta.
+ * A tabela CREDIARIO_PARCELA é criada sozinha na primeira vez que a tela é aberta, e as parcelas em aberto do
+ * crediário do sistema antigo entram nela sozinhas (inclusive as de acordo, que aparecem como "Acordo nº ...").
  */
 require_once __DIR__ . '/../config/config.php';
 require_once RAIZ_PROJETO . '/funcoes/vendas_funcoes.php';
@@ -23,7 +24,7 @@ if (ehPost()) {
 
     try {
         $p = buscarParcela($id);
-        $rotulo = $p ? 'Parcela ' . (int) $p['NUMERO'] . '/' . (int) $p['TOTAL_PARCELAS'] . ' da venda #' . (int) $p['CODIGO_VENDA'] : 'Parcela';
+        $rotulo = $p ? 'Parcela ' . (int) $p['NUMERO'] . '/' . (int) $p['TOTAL_PARCELAS'] . ' do ' . rotuloCarne((int) $p['CODIGO_VENDA']) : 'Parcela';
 
         if ($acao === 'baixar') {
             $valorTexto = trim((string) ($_POST['valor_pago'] ?? ''));
@@ -58,7 +59,7 @@ require __DIR__ . '/includes/cabecalho.php';
 ?>
 
 <div class="cabecalho-pagina">
-    <p>Parcelas das vendas feitas no crediário. Para vender no crediário, escolha "Crediário" na forma de pagamento da Nova venda.</p>
+    <p>Parcelas das vendas feitas no crediário (inclusive as que ficaram em aberto no sistema antigo). Para vender no crediário, escolha "Crediário" na forma de pagamento da Nova venda.</p>
     <a href="nova_venda.php" class="botao botao-primario"><?= icone('venda', 18) ?> Nova venda</a>
 </div>
 
@@ -98,7 +99,7 @@ require __DIR__ . '/includes/cabecalho.php';
 <div class="cartao">
     <form method="get" class="barra-filtros">
         <div class="campo">
-            <label for="busca">Cliente, CPF ou nº da venda</label>
+            <label for="busca">Cliente, CPF, nº da venda ou do acordo</label>
             <input type="search" id="busca" name="busca" value="<?= e($filtros['busca']) ?>">
         </div>
         <div class="campo">
@@ -126,8 +127,6 @@ require __DIR__ . '/includes/cabecalho.php';
     <?php endif; ?>
 
     <?php foreach ($clientes as $c): ?>
-        <?php $whats = $c['TELEFONE'] !== '' && $c['ABERTO'] > 0
-            ? linkWhatsappCobranca($c['TELEFONE'], $c['NOME'], $c['VENCIDO'] > 0 ? $c['VENCIDO'] : $c['ABERTO'], $c['ATRASO_MAX']) : ''; ?>
         <article class="cliente-crediario<?= $c['ATRASO_MAX'] > 0 ? ' com-atraso' : '' ?>">
             <header class="cliente-crediario-topo">
                 <div>
@@ -146,8 +145,8 @@ require __DIR__ . '/includes/cabecalho.php';
                     <?php else: ?>
                         <span class="badge badge-sucesso">Quitado</span>
                     <?php endif; ?>
-                    <?php if ($whats !== ''): ?>
-                        <a href="<?= e($whats) ?>" target="_blank" rel="noopener" class="botao botao-secundario botao-pequeno">Lembrar no WhatsApp</a>
+                    <?php if ($c['ABERTO'] > 0): ?>
+                        <?= botaoMensagem($c['TELEFONE'], $c['NOME'], modelosCrediario($c['VENCIDO'] > 0 ? $c['VENCIDO'] : $c['ABERTO'], (int) $c['ATRASO_MAX'], $c['PROXIMO']), true, 'Lembrar no WhatsApp') ?>
                     <?php endif; ?>
                 </div>
             </header>
@@ -157,9 +156,16 @@ require __DIR__ . '/includes/cabecalho.php';
                 <details class="carne" id="carne-<?= $vendaId ?>" <?= $carne['ABERTO'] > 0 || $filtros['busca'] !== '' ? 'open' : '' ?>>
                     <summary>
                         <span>
-                            <strong>Venda #<?= $vendaId ?></strong> · <?= formatarData($carne['DATA']) ?>
-                            · <?= count($carne['PARCELAS']) ?>x · crediário de <?= formatarMoeda($carne['TOTAL_CREDIARIO']) ?>
-                            <?php if ($carne['TOTAL_CREDIARIO'] + 0.001 < $carne['TOTAL_VENDA']): ?>
+                            <?php if ($carne['ACORDO']): ?>
+                                <strong>Acordo nº <?= -$vendaId ?></strong>
+                            <?php else: ?>
+                                <strong>Venda #<?= $vendaId ?></strong> · <?= formatarData($carne['DATA']) ?>
+                            <?php endif; ?>
+                            · <?= count($carne['PARCELAS']) ?>x · <?= $carne['ACORDO'] ? 'valor' : 'crediário' ?> de <?= formatarMoeda($carne['TOTAL_CREDIARIO']) ?>
+                            <?php if ($carne['ANTIGO']): ?>
+                                <span class="badge" title="Parcelas que estavam em aberto no sistema antigo. A baixa agora é feita aqui.">sistema antigo</span>
+                            <?php endif; ?>
+                            <?php if (!$carne['ACORDO'] && !$carne['ANTIGO'] && $carne['TOTAL_CREDIARIO'] + 0.001 < $carne['TOTAL_VENDA']): ?>
                                 <small class="texto-suave">(venda de <?= formatarMoeda($carne['TOTAL_VENDA']) ?> com entrada)</small>
                             <?php endif; ?>
                         </span>
@@ -187,7 +193,10 @@ require __DIR__ . '/includes/cabecalho.php';
                                     $original  = $p['VALOR_ORIGINAL'] !== null ? (float) $p['VALOR_ORIGINAL'] : null;
                                     ?>
                                     <tr class="<?= $classe ?>">
-                                        <td><strong><?= (int) $p['NUMERO'] ?>/<?= (int) $p['TOTAL_PARCELAS'] ?></strong></td>
+                                        <td>
+                                            <strong><?= (int) $p['NUMERO'] ?>/<?= (int) $p['TOTAL_PARCELAS'] ?></strong>
+                                            <?php if (!empty($p['DOCUMENTO_ANTIGO'])): ?><small class="texto-suave" title="Documento no sistema antigo"><?= e($p['DOCUMENTO_ANTIGO']) ?></small><?php endif; ?>
+                                        </td>
                                         <td><?= formatarData($venc) ?></td>
                                         <td class="texto-direita">
                                             <strong><?= formatarMoeda($aberta ? $p['SALDO'] : ($p['STATUS'] === PARCELA_PAGA ? $p['VALOR_PAGO'] : $p['VALOR'])) ?></strong>
@@ -236,7 +245,7 @@ require __DIR__ . '/includes/cabecalho.php';
                                                 </form>
                                             <?php elseif ($p['STATUS'] === PARCELA_PAGA): ?>
                                                 <form method="post" class="form-inline"
-                                                      data-confirmar="Desfazer a baixa da parcela <?= (int) $p['NUMERO'] ?>/<?= (int) $p['TOTAL_PARCELAS'] ?> da venda #<?= $vendaId ?>? Ela volta a ficar em aberto.">
+                                                      data-confirmar="Desfazer a baixa da parcela <?= (int) $p['NUMERO'] ?>/<?= (int) $p['TOTAL_PARCELAS'] ?> do <?= e(rotuloCarne($vendaId)) ?>? Ela volta a ficar em aberto.">
                                                     <input type="hidden" name="acao" value="desfazer">
                                                     <input type="hidden" name="id" value="<?= (int) $p['ID'] ?>">
                                                     <input type="hidden" name="busca" value="<?= e($filtros['busca']) ?>">
@@ -252,7 +261,11 @@ require __DIR__ . '/includes/cabecalho.php';
                             </tbody>
                         </table>
                     </div>
-                    <p class="carne-rodape"><a href="venda_detalhe.php?id=<?= $vendaId ?>">Ver a venda #<?= $vendaId ?></a></p>
+                    <?php if ($carne['ACORDO']): ?>
+                        <p class="carne-rodape texto-suave">Acordo (renegociação) feito no sistema antigo: não tem venda ligada.</p>
+                    <?php else: ?>
+                        <p class="carne-rodape"><a href="venda_detalhe.php?id=<?= $vendaId ?>">Ver a venda #<?= $vendaId ?></a></p>
+                    <?php endif; ?>
                 </details>
             <?php endforeach; ?>
         </article>

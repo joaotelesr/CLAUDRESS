@@ -566,6 +566,30 @@ function whereProdutos(array $f, array &$params): string
         $where[] = '(' . implode(' OR ', $cond) . ')';
     }
 
+    // Campos separados da busca da Nova venda (cada um é opcional e todos se somam)
+    // Nome: cada palavra precisa aparecer no nome, em qualquer ordem ("vestido azul" acha "VESTIDO LONGO AZUL")
+    $palavras = preg_split('/\s+/u', trim((string) ($f['nome'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    foreach (array_slice($palavras, 0, 6) as $i => $palavra) {
+        $where[] = "p.DESCRICAO LIKE :nome_$i";
+        $params[":nome_$i"] = '%' . $palavra . '%';
+    }
+
+    // Código: código da peça (começando pelo que foi digitado), referência ou código de barras
+    $codigo = trim((string) ($f['codigo'] ?? ''));
+    if ($codigo !== '') {
+        $where[] = '(CAST(p.CODIGO AS CHAR) LIKE :cod_ini OR p.REFERENCIA LIKE :cod_ref OR p.COD_BARRAS_FORN LIKE :cod_cb)';
+        $params[':cod_ini'] = $codigo . '%';
+        $params[':cod_ref'] = '%' . $codigo . '%';
+        $params[':cod_cb']  = $codigo . '%';
+    }
+
+    // Fornecedor digitado (parte do nome), quando ainda não escolheu um da lista
+    $nomeForn = trim((string) ($f['fornecedor_nome'] ?? ''));
+    if ($nomeForn !== '') {
+        $where[] = sqlNomeFornecedor('f') . ' LIKE :forn_nome';
+        $params[':forn_nome'] = '%' . $nomeForn . '%';
+    }
+
     if ((int) ($f['grupo'] ?? 0) > 0) {
         $where[] = 'p.COD_GRUPO = :grupo';
         $params[':grupo'] = (string) (int) $f['grupo'];
@@ -620,6 +644,50 @@ function listarProdutos(array $f, int $limite, int $offset): array
           LIMIT :limite OFFSET :posicao",
         $params
     );
+}
+
+/**
+ * Busca de peças da Nova venda (campos separados: nome, código, fornecedor e estoque).
+ * $f = ['nome' => '', 'codigo' => '', 'fornecedor' => 0, 'fornecedor_nome' => '', 'estoque' => ''|'com'|'sem'] (todos opcionais).
+ * Sem filtro de estoque aparecem também as peças sem estoque. Só produtos ativos.
+ * Devolve ['itens' => [...], 'total' => N]. Quem procura por código vê primeiro o código exato.
+ */
+function buscarProdutosVenda(array $f, int $limite, int $offset): array
+{
+    $filtros = [
+        'nome'       => (string) ($f['nome'] ?? ''),
+        'codigo'     => (string) ($f['codigo'] ?? ''),
+        'fornecedor' => (int) ($f['fornecedor'] ?? 0),
+        'fornecedor_nome' => (int) ($f['fornecedor'] ?? 0) > 0 ? '' : (string) ($f['fornecedor_nome'] ?? ''),
+        'estoque'    => in_array($f['estoque'] ?? '', ['com', 'sem'], true) ? $f['estoque'] : '',
+        'status'     => 'Ativo',
+    ];
+
+    $params = [];
+    $where  = whereProdutos($filtros, $params);
+    $join   = sqlJoinFornecedor();
+    $nome   = sqlNomeFornecedor('f');
+    $total  = (int) consultarValor("SELECT COUNT(*) FROM PRODUTOS p $join WHERE $where", $params);
+
+    $ordem = 'p.DESCRICAO, p.TAMANHO, p.CODIGO';
+    if (ctype_digit(trim($filtros['codigo']))) {
+        $ordem = 'CASE WHEN p.CODIGO = :cod_exato THEN 0 ELSE 1 END, ' . $ordem;
+        $params[':cod_exato'] = (int) trim($filtros['codigo']);
+    }
+    $params[':limite']  = $limite;
+    $params[':posicao'] = $offset;
+
+    $itens = consultar(
+        "SELECT p.CODIGO, p.DESCRICAO, p.REFERENCIA, p.PRE_VEN, p.QUANT, p.TAMANHO, $nome AS FORNECEDOR
+           FROM PRODUTOS p
+           $join
+          WHERE $where
+          ORDER BY $ordem
+          LIMIT :limite OFFSET :posicao",
+        $params
+    );
+
+    return ['itens' => $itens, 'total' => $total];
 }
 
 function buscarProduto(int $id): ?array

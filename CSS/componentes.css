@@ -55,3 +55,21 @@
 .barra-filtros .campo { min-width: 160px; flex: 1 1 160px; }
 .barra-filtros-botoes { display: flex; gap: 8px; }
 @media (max-width: 560px) { .campo-largo { grid-column: span 1; } }
+
+/* Botão e janela "Mensagem no WhatsApp" (JS/mensagem.js) */
+.botao-whatsapp { background: #25d366; color: #fff; }
+.botao-whatsapp:hover { background: #1ebe5a; }
+.janela-mensagem { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--cor-borda); border-radius: var(--raio); background: var(--cor-superficie); color: var(--cor-texto); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.janela-mensagem::backdrop { background: rgba(30, 24, 20, .45); }
+.janela-mensagem-corpo { display: flex; flex-direction: column; gap: 14px; padding: 20px; margin: 0; }
+.janela-mensagem-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.janela-mensagem-topo strong { display: block; font-size: 1.05rem; }
+.janela-mensagem-topo small { display: block; margin-top: 2px; color: var(--cor-suave); }
+.janela-mensagem-fechar { border: 0; background: none; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--cor-suave); padding: 0 4px; }
+.janela-mensagem textarea { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--cor-borda); border-radius: 10px; font: inherit; font-size: .92rem; line-height: 1.45; resize: vertical; background: #fff; color: inherit; }
+.janela-mensagem-aviso { margin: 0; padding: 8px 12px; border-radius: 8px; background: #fbefd6; color: #8a5a10; font-size: .84rem; }
+.janela-mensagem-acoes { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+html[data-tema="escuro"] .botao-whatsapp { background: #1f9e4f; color: #fff; border-color: transparent; }
+html[data-tema="escuro"] .janela-mensagem textarea { background: var(--cor-superficie-2); }
+html[data-tema="escuro"] .janela-mensagem-aviso { background: #3a2f1c; color: var(--cor-aviso); }
+.modal-rodape { margin: 16px 0 0; font-size: .86rem; color: var(--cor-suave); }

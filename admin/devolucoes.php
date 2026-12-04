@@ -91,6 +91,7 @@ $historico = listarDevolucoes($clienteId, $clienteId > 0 ? 50 : 20);
 // Crédito na loja da cliente escolhida
 $saldoCliente = $cliente ? saldoCredito((int) $cliente['CODIGO']) : 0.0;
 $movCredito   = $cliente ? movimentosCredito((int) $cliente['CODIGO'], 10) : [];
+$comCredito   = $cliente ? [] : clientesComCredito();
 
 // Operação que acabou de ser gravada (para oferecer o próximo passo da troca)
 $feito = (int) ($_GET['feito'] ?? 0) > 0 ? buscarDevolucao((int) $_GET['feito']) : null;
@@ -207,6 +208,33 @@ require __DIR__ . '/includes/cabecalho.php';
                     </table>
                 </div>
             <?php endif; ?>
+        <?php endif; ?>
+
+        <?php if (!empty($comCredito)): ?>
+            <details class="movimentos-credito"<?= $busca === '' ? ' open' : '' ?>>
+                <summary>Clientes com crédito na loja (<?= count($comCredito) ?>) · total <?= formatarMoeda(array_sum(array_column($comCredito, 'SALDO'))) ?></summary>
+                <div class="tabela-container resultado-clientes">
+                    <table class="tabela">
+                        <thead><tr><th>Cliente</th><th>Crédito</th><th>Último movimento</th><th></th></tr></thead>
+                        <tbody>
+                            <?php foreach ($comCredito as $c): ?>
+                                <tr>
+                                    <td class="celula-nome">
+                                        <strong><?= e(trim((string) ($c['NOME'] ?? 'Cliente removida'))) ?></strong>
+                                        <small>Cliente #<?= (int) $c['CODIGO_CLIENTE'] ?></small>
+                                    </td>
+                                    <td><strong class="valor-entrada"><?= formatarMoeda((float) $c['SALDO']) ?></strong></td>
+                                    <td><?= formatarData($c['ULTIMO']) ?></td>
+                                    <td class="texto-direita">
+                                        <a href="devolucoes.php?cliente=<?= (int) $c['CODIGO_CLIENTE'] ?>" class="botao botao-secundario botao-pequeno">Ver</a>
+                                        <a href="nova_venda.php?cliente=<?= (int) $c['CODIGO_CLIENTE'] ?>" class="botao botao-primario botao-pequeno">Usar em nova venda</a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </details>
         <?php endif; ?>
     <?php endif; ?>
 </section>

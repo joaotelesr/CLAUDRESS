@@ -167,7 +167,11 @@ function linhaCupom(string $rotulo, string $valor, string $classe = ''): string
             <?php if ($baixa['cliente']['cpf'] !== ''): ?><span>CPF: <?= e($baixa['cliente']['cpf']) ?></span><?php endif; ?>
         </div>
     <?php endif; ?>
-    <?= linhaCupom('Venda nº', (int) $p['CODIGO_VENDA'] . ($vb ? ' de ' . formatarData($vb['DATA']) : '')) ?>
+    <?php if (carneDeAcordo((int) $p['CODIGO_VENDA'])): ?>
+        <?= linhaCupom('Acordo nº', (string) -(int) $p['CODIGO_VENDA']) ?>
+    <?php else: ?>
+        <?= linhaCupom('Venda nº', (int) $p['CODIGO_VENDA'] . ($vb ? ' de ' . formatarData($vb['DATA']) : '')) ?>
+    <?php endif; ?>
     <?= linhaCupom('Parcela', (int) $p['NUMERO'] . '/' . (int) $p['TOTAL_PARCELAS']) ?>
     <?= linhaCupom('Vencimento', formatarData($p['VENCIMENTO'])) ?>
     <?= linhaCupom('Valor da parcela', formatarMoeda($baixa['devido'])) ?>

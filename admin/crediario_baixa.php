@@ -18,7 +18,8 @@ if ($baixa === null) {
 $p       = $baixa['parcela'];
 $venda   = $baixa['venda'];
 $vendaId = (int) $p['CODIGO_VENDA'];
-$rotuloBaixa  = 'Parcela ' . (int) $p['NUMERO'] . '/' . (int) $p['TOTAL_PARCELAS'] . ' da venda #' . $vendaId;
+$rotuloBaixa  = 'Parcela ' . (int) $p['NUMERO'] . '/' . (int) $p['TOTAL_PARCELAS'] . ' do ' . rotuloCarne($vendaId);
+$temVenda     = !carneDeAcordo($vendaId);
 
 $urlNota            = urlNota('parcela', $id);
 $perguntarImpressao = !empty($_GET['imprimir']) && $baixa['paga'];
@@ -36,15 +37,17 @@ require __DIR__ . '/includes/cabecalho.php';
         <?php if ($baixa['paga']): ?>
             <a href="<?= e($urlNota . '&auto=1') ?>" class="botao botao-primario" data-nota><?= icone('imprimir', 16) ?> Imprimir comprovante</a>
         <?php endif; ?>
-        <a href="venda_detalhe.php?id=<?= $vendaId ?>" class="botao botao-secundario">Ver a venda</a>
-        <a href="crediario.php?busca=<?= $vendaId ?>&amp;situacao=todos#carne-<?= $vendaId ?>" class="botao botao-secundario">Voltar ao crediário</a>
+        <?php if ($temVenda): ?>
+            <a href="venda_detalhe.php?id=<?= $vendaId ?>" class="botao botao-secundario">Ver a venda</a>
+        <?php endif; ?>
+        <a href="crediario.php?busca=<?= abs($vendaId) ?>&amp;situacao=todos#carne-<?= $vendaId ?>" class="botao botao-secundario">Voltar ao crediário</a>
     </div>
 </div>
 
 <?php if (!$baixa['paga']): ?>
     <div class="alerta alerta-aviso" role="status">
         Esta parcela não está paga<?= $p['STATUS'] === PARCELA_ABERTA ? ' (a baixa foi desfeita ou ainda não foi feita)' : '' ?>, então não há comprovante.
-        <a href="crediario.php?busca=<?= $vendaId ?>&amp;situacao=todos#carne-<?= $vendaId ?>">Dar baixa no crediário</a>
+        <a href="crediario.php?busca=<?= abs($vendaId) ?>&amp;situacao=todos#carne-<?= $vendaId ?>">Dar baixa no crediário</a>
     </div>
 <?php endif; ?>
 
@@ -53,7 +56,11 @@ require __DIR__ . '/includes/cabecalho.php';
         <div class="cartao-titulo"><h2>Pagamento da parcela</h2></div>
         <dl class="lista-resumo">
             <div><dt>Cliente</dt><dd><?= $baixa['cliente'] ? e($baixa['cliente']['nome']) : 'Sem cadastro' ?></dd></div>
-            <div><dt>Venda</dt><dd><a href="venda_detalhe.php?id=<?= $vendaId ?>">#<?= $vendaId ?></a><?= $venda ? ' de ' . formatarData($venda['DATA']) : '' ?></dd></div>
+            <?php if ($temVenda): ?>
+                <div><dt>Venda</dt><dd><a href="venda_detalhe.php?id=<?= $vendaId ?>">#<?= $vendaId ?></a><?= $venda ? ' de ' . formatarData($venda['DATA']) : '' ?></dd></div>
+            <?php else: ?>
+                <div><dt>Acordo</dt><dd>nº <?= -$vendaId ?> (sistema antigo)</dd></div>
+            <?php endif; ?>
             <div><dt>Parcela</dt><dd><?= (int) $p['NUMERO'] ?>/<?= (int) $p['TOTAL_PARCELAS'] ?></dd></div>
             <div><dt>Vencimento</dt><dd><?= formatarData($p['VENCIMENTO']) ?></dd></div>
             <?php if ($baixa['paga']): ?>
@@ -77,10 +84,10 @@ require __DIR__ . '/includes/cabecalho.php';
 
         <?php if ($baixa['paga']): ?>
             <form method="post" action="crediario.php" class="form-inline acoes-baixa"
-                  data-confirmar="Desfazer a baixa da parcela <?= (int) $p['NUMERO'] ?>/<?= (int) $p['TOTAL_PARCELAS'] ?> da venda #<?= $vendaId ?>? Ela volta a ficar em aberto.">
+                  data-confirmar="Desfazer a baixa da parcela <?= (int) $p['NUMERO'] ?>/<?= (int) $p['TOTAL_PARCELAS'] ?> do <?= e(rotuloCarne($vendaId)) ?>? Ela volta a ficar em aberto.">
                 <input type="hidden" name="acao" value="desfazer">
                 <input type="hidden" name="id" value="<?= (int) $p['ID'] ?>">
-                <input type="hidden" name="busca" value="<?= $vendaId ?>">
+                <input type="hidden" name="busca" value="<?= abs($vendaId) ?>">
                 <input type="hidden" name="situacao" value="todos">
                 <button type="submit" class="botao botao-secundario botao-pequeno">Desfazer baixa</button>
             </form>
@@ -90,7 +97,7 @@ require __DIR__ . '/includes/cabecalho.php';
     <aside class="coluna-pilha">
         <section class="cartao">
             <div class="cartao-titulo">
-                <h2>Carnê da venda #<?= $vendaId ?></h2>
+                <h2>Carnê do <?= e(rotuloCarne($vendaId)) ?></h2>
                 <strong><?= $baixa['saldo'] > 0 ? 'Falta ' . formatarMoeda($baixa['saldo']) : 'Quitado' ?></strong>
             </div>
             <ul class="lista-recentes">

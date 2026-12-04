@@ -31,8 +31,29 @@ $envioAtivo   = envioAtivoDaVenda($id);
 
 // Impressão da nota (cupom não fiscal). A Nova venda manda para cá com ?imprimir=1 logo depois de finalizar.
 $urlNota            = urlNota('venda', $id);
-$perguntarImpressao = !empty($_GET['imprimir']) && $realizada;
-$textoPergunta      = 'Venda #' . $id . ' finalizada. Deseja imprimir a nota?';
+$emCondicao         = trim((string) $venda['STATUS_VENDA']) === STATUS_CONDICAO;
+$perguntarImpressao = !empty($_GET['imprimir']) && ($realizada || $emCondicao);
+$textoPergunta      = $emCondicao ? 'Condição #' . $id . ' salva. O que deseja fazer?' : 'Venda #' . $id . ' finalizada. Deseja imprimir a nota?';
+$botaoMsgJanela     = '';   // botão "Mandar mensagem" dentro da janela (só para condição)
+
+// Botão "Mensagem" (WhatsApp com texto pronto) quando a venda tem cliente cadastrada
+$botaoMsg = '';
+if ((int) $venda['CODIGO_CLIENTE'] > 0) {
+    $foneVenda = whatsappDoCliente((int) $venda['CODIGO_CLIENTE']);
+    if ($emCondicao) {
+        $modelosLive = modelosLive($itens, (float) $venda['TOTAL'], (float) ($venda['VALOR_FRETE'] ?? 0), (float) $venda['DESCONTO']);
+        $modelosMsg  = modelosCondicao($itens, (float) $venda['TOTAL'], (string) (($venda['DATA_INICIO_CONDICAO'] ?? '') ?: $venda['DATA']));
+        // na janela de quando acabou de salvar vem primeiro a mensagem da live; no botão do topo, o lembrete
+        $botaoMsgJanela = botaoMensagem($foneVenda, (string) $venda['CLIENTE_NOME'], $modelosLive + $modelosMsg, false, 'Mandar mensagem');
+        $modelosMsg     = array_slice($modelosMsg, 0, 1, true) + $modelosLive + $modelosMsg;
+    } elseif ($realizada) {
+        $totalMsg   = (float) $venda['TOTAL'] + (freteIncluidoNoPagamento($venda) ? (float) ($venda['VALOR_FRETE'] ?? 0) : 0);
+        $modelosMsg = modelosVenda($id, $totalMsg, (string) $venda['DATA']);
+    } else {
+        $modelosMsg = modelosGerais();
+    }
+    $botaoMsg = botaoMensagem($foneVenda, (string) $venda['CLIENTE_NOME'], $modelosMsg, false);
+}
 
 $tituloPagina = 'Venda #' . $id;
 $cssPagina    = ['cadastros.css', 'vendas.css', 'dashboard.css', 'crediario.css', 'envios.css'];
@@ -52,9 +73,11 @@ require __DIR__ . '/includes/cabecalho.php';
                 <button type="submit" class="botao botao-perigo">Cancelar condição</button>
             </form>
             <a href="<?= e($urlNota . '&auto=1') ?>" class="botao botao-secundario" data-nota><?= icone('imprimir', 16) ?> Imprimir</a>
+            <?= $botaoMsg ?>
             <a href="condicoes.php" class="botao botao-secundario">Voltar às condições</a>
         <?php else: ?>
             <a href="<?= e($urlNota . '&auto=1') ?>" class="botao botao-primario" data-nota><?= icone('imprimir', 16) ?> Imprimir nota</a>
+            <?= $botaoMsg ?>
             <?php if ($realizada && $envioAtivo === null): ?>
                 <a href="envio_etiqueta.php?venda=<?= $id ?>" class="botao botao-secundario"><?= icone('envio', 16) ?> Enviar pelo Melhor Envio</a>
             <?php endif; ?>

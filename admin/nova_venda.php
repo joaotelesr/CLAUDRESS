@@ -69,7 +69,7 @@ if (ehPost()) {
             $codigo = registrarVenda($r['venda']);
             if ($r['venda']['status'] === STATUS_CONDICAO) {
                 definirMensagem('sucesso', 'Condição #' . $codigo . ' gravada para ' . $r['estado']['cliente']['nome'] . '. As peças ficaram reservadas.');
-                redirecionar('condicoes.php');
+                redirecionar('venda_detalhe.php?id=' . $codigo . '&imprimir=1');   // janela: imprimir nota e/ou mandar mensagem
             }
             if (!empty($_POST['frete_correios'])) {
                 try {
@@ -109,7 +109,8 @@ if (ehPost()) {
 }
 
 $formas    = formasNovaVenda();
-$vendedores = listarVendedores();
+$vendedores   = listarVendedores();
+$fornecedores = array_map(fn ($f) => ['id' => (int) $f['CODIGO'], 'nome' => trim((string) $f['NOME'])], listarFornecedores());   // sugestões do campo "Fornecedor" da busca de peças
 
 $config = [
     'formas' => array_values($formas),
@@ -185,7 +186,6 @@ require __DIR__ . '/includes/cabecalho.php';
                         <input type="hidden" name="cliente_id" id="cliente-id" value="">
                         <input type="search" id="cliente-busca" placeholder="Digite o nome ou CPF...">
                         <ul class="sugestoes" id="cliente-sugestoes" hidden></ul>
-                        <small class="texto-suave" id="cliente-escolhido"></small>
                     </div>
                     <div class="campo">
                         <label for="vendedor_id">Vendedor *</label>
@@ -201,12 +201,45 @@ require __DIR__ . '/includes/cabecalho.php';
 
             <section class="cartao">
                 <div class="cartao-titulo"><h2>Produtos</h2></div>
-                <div class="campo campo-busca">
-                    <label for="produto-busca">Buscar produto</label>
-                    <input type="search" id="produto-busca" placeholder="Nome, referência, código ou fornecedor (mín. 2 letras)">
-                    <ul class="sugestoes" id="produto-sugestoes" hidden></ul>
+                <!-- Busca de peças: campos separados, todos opcionais e combináveis; resultados aparecem enquanto digita -->
+                <div class="busca-pecas" id="busca-pecas">
+                    <div class="busca-pecas-campos">
+                        <div class="campo">
+                            <label for="busca-nome">Nome</label>
+                            <input type="search" id="busca-nome" placeholder="Ex.: vestido azul" maxlength="80">
+                        </div>
+                        <div class="campo">
+                            <label for="busca-codigo">Código</label>
+                            <input type="search" id="busca-codigo" placeholder="Código ou referência" title="Código da peça, referência ou código de barras" maxlength="40">
+                        </div>
+                        <div class="campo campo-busca">
+                            <label for="busca-fornecedor">Fornecedor</label>
+                            <input type="search" id="busca-fornecedor" placeholder="Digite o fornecedor" maxlength="80" autocomplete="off">
+                            <input type="hidden" id="busca-fornecedor-id" value="">
+                            <ul class="sugestoes" id="fornecedor-sugestoes" hidden></ul>
+                        </div>
+                        <div class="campo">
+                            <label for="busca-estoque">Estoque</label>
+                            <select id="busca-estoque">
+                                <option value="">Todas</option>
+                                <option value="com">Só com estoque</option>
+                                <option value="sem">Só sem estoque</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="busca-pecas-rodape">
+                        <small class="texto-suave" id="busca-info">Digite em qualquer campo ou escolha um fornecedor para ver as peças.</small>
+                        <button type="button" class="botao botao-secundario botao-pequeno" id="busca-limpar" hidden>Limpar busca</button>
+                    </div>
+                    <div class="busca-pecas-resultados" id="busca-resultados" hidden>
+                        <table class="tabela tabela-pecas">
+                            <thead><tr><th>Peça</th><th>Fornecedor</th><th class="texto-direita">Preço</th><th class="texto-direita">Estoque</th><th></th></tr></thead>
+                            <tbody id="busca-lista"></tbody>
+                        </table>
+                        <button type="button" class="botao botao-secundario botao-pequeno botao-mais" id="busca-mais" hidden>Mostrar mais peças</button>
+                    </div>
                 </div>
-                <div class="tabela-container">
+                <div class="tabela-container itens-rolagem">
                     <table class="tabela" id="tabela-itens">
                         <thead><tr><th>Produto</th><th>Preço</th><th>Qtd.</th><th class="texto-direita">Subtotal</th><th></th></tr></thead>
                         <tbody id="itens"></tbody>
@@ -359,7 +392,20 @@ require __DIR__ . '/includes/cabecalho.php';
 </form>
 
 <script>window.NOVA_VENDA = <?= json_encode($config, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
+<script>window.FORNECEDORES_VENDA = <?= json_encode($fornecedores, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <script>window.FRETE_VENDA = <?= json_encode($freteVenda, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
-<script src="../JS/frete_venda.js"></script>
-<script src="../JS/venda.js"></script>
+<!-- Janela para editar uma peça (abre a mesma tela de Produtos dentro da Nova venda) -->
+<div class="janela-fundo" id="janela-produto" hidden>
+    <div class="janela" role="dialog" aria-modal="true" aria-labelledby="janela-produto-titulo">
+        <div class="janela-topo">
+            <h2 id="janela-produto-titulo">Editar peça</h2>
+            <button type="button" class="janela-fechar" id="janela-produto-fechar" title="Fechar" aria-label="Fechar">&times;</button>
+        </div>
+        <iframe id="janela-produto-quadro" title="Editar peça" src="about:blank"></iframe>
+    </div>
+</div>
+
+<?php // ?v= muda quando o arquivo muda: o navegador não usa uma cópia antiga guardada (cache) ?>
+<script src="../JS/frete_venda.js?v=<?= (int) @filemtime(RAIZ_PROJETO . '/JS/frete_venda.js') ?>"></script>
+<script src="../JS/venda.js?v=<?= (int) @filemtime(RAIZ_PROJETO . '/JS/venda.js') ?>"></script>
 <?php require __DIR__ . '/includes/rodape.php'; ?>

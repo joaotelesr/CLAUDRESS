@@ -92,6 +92,7 @@ require __DIR__ . '/includes/cabecalho.php';
                             <td class="texto-direita"><strong><?= formatarMoeda($c['TOTAL']) ?></strong></td>
                             <td>
                                 <div class="acoes-condicao">
+                                    <?= botaoMensagem($c['TELEFONE'], $c['CLIENTE_NOME'], modelosCondicao($c['PECAS'], (float) $c['TOTAL'], (string) $c['INICIO']), true, 'Lembrar') ?>
                                     <a href="nova_venda.php?condicao=<?= (int) $c['CODIGO_VENDA'] ?>" class="botao botao-primario botao-pequeno">Finalizar venda</a>
                                     <a href="venda_detalhe.php?id=<?= (int) $c['CODIGO_VENDA'] ?>" class="botao botao-secundario botao-pequeno">Detalhes</a>
                                     <form method="post" class="form-inline"
