@@ -4,6 +4,7 @@
  * Categoria, subgrupo e fornecedor novos podem ser criados aqui mesmo ("+ Nova"), via produto_cadastro_rapido.php.
  * produto_form.php?id=ID&janela=1 abre só o formulário, dentro da janela da Nova venda: ao salvar ou cancelar,
  * avisa a Nova venda (postMessage) em vez de ir para a lista de produtos.
+ * produto_form.php?janela=1 (sem id) cadastra um produto novo pela Nova venda; ao salvar, a peça já entra na venda.
  */
 require_once __DIR__ . '/../config/config.php';
 require_once RAIZ_PROJETO . '/funcoes/produtos_funcoes.php';
@@ -42,7 +43,7 @@ if (ehPost()) {
         try {
             $salvo = salvarProduto($dados);
             if ($modoJanela) {
-                avisarJanela('salvo', (int) ($salvo ?: $id), 'Produto atualizado com sucesso.');
+                avisarJanela('salvo', (int) ($salvo ?: $id), $editando ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.');
             }
             definirMensagem('sucesso', $editando ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.');
             redirecionar('produtos.php');

@@ -241,7 +241,10 @@ require __DIR__ . '/includes/cabecalho.php';
             </section>
 
             <section class="cartao">
-                <div class="cartao-titulo"><h2>Produtos</h2></div>
+                <div class="cartao-titulo">
+                    <h2>Produtos</h2>
+                    <button type="button" class="botao botao-secundario botao-pequeno" id="novo-produto" title="Cadastrar uma peça nova sem sair da venda">+ Novo produto</button>
+                </div>
                 <!-- Busca de peças: campos separados, todos opcionais e combináveis; resultados aparecem enquanto digita -->
                 <div class="busca-pecas" id="busca-pecas">
                     <div class="busca-pecas-campos">

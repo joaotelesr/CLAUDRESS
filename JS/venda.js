@@ -3,6 +3,7 @@
  * Depende de window.NOVA_VENDA = { formas: [...], estado: {...}, crediario: {...} } definido em nova_venda.php
  * Crediário: a linha de pagamento ganha "nº de parcelas" e "1º vencimento", com a prévia das parcelas.
  * Busca de peças: campos Nome, Código, Fornecedor e Estoque (buscar.php?tipo=pecas), resultados enquanto digita.
+ * Toda peça da lista tem "Editar" e o cartão tem "+ Novo produto": os dois abrem produto_form.php numa janela (modal).
  * Crédito na loja: ao escolher a cliente, busca o saldo (buscar.php?tipo=credito) e mostra "Pagar com crédito da loja".
  * Forma de pagamento começa em "Selecione a forma...": Condição não precisa; para finalizar é obrigatório escolher.
  * Fretes anteriores: ao escolher a cliente, busca os fretes das compras dela (buscar.php?tipo=fretes) e mostra abaixo do Frete.
@@ -116,14 +117,15 @@
             if (p.referencia) { detalhes.push('Ref. ' + escapar(p.referencia)); }
             detalhes.push('Tam. ' + escapar(p.tamanho || '-'));
             var botao;
+            var botaoEditar = '<button type="button" class="botao botao-secundario botao-pequeno botao-editar-peca" title="Editar a peça (preço, estoque, nome...)">Editar</button>';
             if (semEstoque) {
-                botao = '<span class="acoes-peca"><span class="selo-sem-estoque">Sem estoque</span>' +
-                    '<button type="button" class="botao botao-secundario botao-pequeno botao-editar-peca" title="Editar a peça (ex.: corrigir o estoque)">Editar</button></span>';
+                botao = '<span class="selo-sem-estoque">Sem estoque</span>';
             } else if (esgotou) {
                 botao = '<span class="texto-suave">Todas na venda</span>';
             } else {
                 botao = '<button type="button" class="botao botao-primario botao-pequeno">' + (naVenda ? '+1' : 'Adicionar') + '</button>';
             }
+            botao = '<span class="acoes-peca">' + botao + botaoEditar + '</span>';
             tr.innerHTML =
                 '<td class="celula-nome"><strong>' + escapar(p.nome) + '</strong><small>' + detalhes.join(' · ') +
                 (naVenda ? ' · <span class="na-venda">' + naVenda + ' na venda</span>' : '') + '</small></td>' +
@@ -273,14 +275,28 @@
         });
         botaoMais.addEventListener('click', function () { buscar(true); });
 
-        // ---------- Janela para editar a peça (mesma tela de Produtos, sem sair da venda) ----------
+        // ---------- Janela para editar a peça ou cadastrar uma nova (mesma tela de Produtos, sem sair da venda) ----------
         var janela = $('janela-produto'), quadro = $('janela-produto-quadro');
+        var janelaNovo = false;   // true = a janela aberta é de produto novo (ao salvar, a peça entra na venda)
         function abrirJanelaProduto(p) {
-            if (!janela) { window.open('produto_form.php?id=' + encodeURIComponent(p.id), '_blank'); return; }
-            $('janela-produto-titulo').textContent = 'Editar peça: ' + p.nome + (p.tamanho ? ' (Tam. ' + p.tamanho + ')' : '');
-            quadro.src = 'produto_form.php?janela=1&id=' + encodeURIComponent(p.id);
+            janelaNovo = !p;
+            if (!janela) { window.open('produto_form.php' + (p ? '?id=' + encodeURIComponent(p.id) : ''), '_blank'); return; }
+            $('janela-produto-titulo').textContent = p ? 'Editar peça: ' + p.nome + (p.tamanho ? ' (Tam. ' + p.tamanho + ')' : '') : 'Novo produto';
+            quadro.src = 'produto_form.php?janela=1' + (p ? '&id=' + encodeURIComponent(p.id) : '');
             janela.hidden = false;
             document.body.classList.add('com-janela');
+        }
+        var botaoNovo = $('novo-produto');
+        if (botaoNovo) { botaoNovo.addEventListener('click', function () { abrirJanelaProduto(null); }); }
+
+        // Depois de salvar: se a peça já está na venda, atualiza nome, preço e estoque dela
+        function atualizarItemDaVenda(p) {
+            var it = itens.find(function (i) { return i.id === p.id; });
+            if (!it) { return; }
+            if (!(p.estoque > 0)) { itens.splice(itens.indexOf(it), 1); desenhar(); return 'removida'; }
+            it.nome = p.nome; it.tamanho = p.tamanho; it.preco = p.preco; it.estoque = p.estoque;
+            if (it.qtd > it.estoque) { it.qtd = it.estoque; }
+            desenhar();
         }
         function fecharJanelaProduto() {
             if (!janela || janela.hidden) { return; }
@@ -294,10 +310,38 @@
             document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { fecharJanelaProduto(); } });
             window.addEventListener('message', function (ev) {
                 if (ev.origin !== window.location.origin || !ev.data || ev.data.tipo !== 'produto-janela') { return; }
+                var eraNovo = janelaNovo;
                 fecharJanelaProduto();
-                if (ev.data.acao === 'salvo') {
-                    clearTimeout(timer);
-                    buscar(false, function () { info.textContent = 'Peça salva. ' + info.textContent; });
+                if (ev.data.acao !== 'salvo') { return; }
+                clearTimeout(timer);
+                var idSalvo = Number(ev.data.id) || 0;
+                if (eraNovo && idSalvo) {
+                    // Produto novo: mostra ele na lista (busca pelo código) e já põe na venda se tiver estoque
+                    campos.nome.value = ''; campos.fornecedor.value = ''; campos.fornecedorId.value = ''; campos.estoque.value = '';
+                    campos.codigo.value = String(idSalvo);
+                    buscar(false, function (d) {
+                        var p = (d.itens || []).find(function (x) { return Number(x.id) === idSalvo; });
+                        if (p && adicionarPeca(p)) {
+                            desenharResultados(d.total || 0);
+                            info.textContent = 'Produto cadastrado e adicionado à venda.';
+                        } else {
+                            info.textContent = 'Produto cadastrado' + (p ? ' (sem estoque, por isso não entrou na venda).' : '.');
+                        }
+                    });
+                    return;
+                }
+                // Peça editada: atualiza a lista e, se ela já está na venda, os dados dela na venda
+                buscar(false, function () { info.textContent = 'Peça salva. ' + info.textContent; });
+                if (idSalvo && itens.some(function (i) { return i.id === idSalvo; })) {
+                    fetch('buscar.php?tipo=pecas&pagina=1&codigo=' + encodeURIComponent(idSalvo))
+                        .then(function (r) { return r.json(); })
+                        .then(function (d) {
+                            var p = (d.itens || []).find(function (x) { return Number(x.id) === idSalvo; });
+                            if (p && atualizarItemDaVenda(p) === 'removida') {
+                                info.textContent = 'Peça salva. Ela ficou sem estoque e saiu da venda.';
+                            }
+                        })
+                        .catch(function () { /* a lista já foi atualizada; a venda confere o estoque ao finalizar */ });
                 }
             });
         }
