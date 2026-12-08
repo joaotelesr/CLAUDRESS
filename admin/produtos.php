@@ -20,8 +20,14 @@ require __DIR__ . '/includes/cabecalho.php';
 
 <div class="cabecalho-pagina">
     <p><?= number_format($total, 0, ',', '.') ?> produto(s) encontrado(s)</p>
-    <a href="produto_form.php" class="botao botao-primario"><?= icone('mais', 18) ?> Novo produto</a>
+    <div class="acoes">
+        <button type="submit" form="form-etiquetas" class="botao botao-secundario" id="botao-etiquetas"
+                title="Marque os produtos na lista e clique aqui para imprimir as etiquetas"><?= icone('imprimir', 18) ?> Imprimir etiquetas<span id="etiquetas-contagem"></span></button>
+        <a href="produto_form.php" class="botao botao-primario"><?= icone('mais', 18) ?> Novo produto</a>
+    </div>
 </div>
+<!-- Formulário das etiquetas: os quadradinhos da lista apontam para ele (atributo form) -->
+<form id="form-etiquetas" method="get" action="etiquetas.php"></form>
 
 <div class="cartao">
     <form method="get" class="barra-filtros">
@@ -81,6 +87,7 @@ require __DIR__ . '/includes/cabecalho.php';
             <table class="tabela">
                 <thead>
                     <tr>
+                        <th><input type="checkbox" id="etiquetas-todos" title="Marcar todos desta página para etiqueta"></th>
                         <th>Cód.</th>
                         <th>Produto</th>
                         <th>Categoria</th>
@@ -95,6 +102,7 @@ require __DIR__ . '/includes/cabecalho.php';
                 <tbody>
                     <?php foreach ($produtos as $p): ?>
                         <tr>
+                            <td><input type="checkbox" class="marca-etiqueta" form="form-etiquetas" name="q[<?= (int) $p['CODIGO'] ?>]" value="1" title="Marcar para imprimir etiqueta"></td>
                             <td>#<?= (int) $p['CODIGO'] ?></td>
                             <td class="celula-nome">
                                 <strong><?= e(trim((string) $p['DESCRICAO'])) ?></strong>
@@ -113,6 +121,9 @@ require __DIR__ . '/includes/cabecalho.php';
                                 <div class="acoes">
                                     <a href="produto_form.php?id=<?= (int) $p['CODIGO'] ?>" class="botao botao-secundario botao-pequeno" title="Editar">
                                         <?= icone('editar', 16) ?>
+                                    </a>
+                                    <a href="etiquetas.php?id=<?= (int) $p['CODIGO'] ?>" class="botao botao-secundario botao-pequeno" title="Imprimir etiqueta">
+                                        <?= icone('imprimir', 16) ?>
                                     </a>
                                     <?php if ($p['STATUS_PRODUTO'] === 'Ativo'): ?>
                                         <form method="post" action="produto_excluir.php" class="form-inline"
@@ -134,5 +145,27 @@ require __DIR__ . '/includes/cabecalho.php';
         <?php renderPaginacao($pg, $filtros); ?>
     <?php endif; ?>
 </div>
+
+<script>
+// Etiquetas: "marcar todos" e contagem dos marcados no botão "Imprimir etiquetas"
+(function () {
+    var todos = document.getElementById('etiquetas-todos');
+    var marcas = document.querySelectorAll('.marca-etiqueta');
+    var contagem = document.getElementById('etiquetas-contagem');
+    function atualizar() {
+        var n = document.querySelectorAll('.marca-etiqueta:checked').length;
+        contagem.textContent = n ? ' (' + n + ')' : '';
+        if (todos) { todos.checked = n > 0 && n === marcas.length; todos.indeterminate = n > 0 && n < marcas.length; }
+    }
+    marcas.forEach(function (m) { m.addEventListener('change', atualizar); });
+    if (todos) {
+        todos.addEventListener('change', function () {
+            marcas.forEach(function (m) { m.checked = todos.checked; });
+            atualizar();
+        });
+    }
+    atualizar();
+})();
+</script>
 
 <?php require __DIR__ . '/includes/rodape.php'; ?>

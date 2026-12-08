@@ -1,0 +1,74 @@
+/* etiquetas.css - Etiquetas de produto (admin/etiquetas.php).
+ * Sempre preto no branco: esta página não carrega o tema escuro.
+ * Medidas vêm do JS em variáveis: --et-largura, --et-altura, --et-espaco, --et-margem, --et-linha, --et-fonte.
+ */
+:root { color-scheme: light; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #e9e5e0; color: #2f2a26; }
+body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.35; }
+
+/* ---------- Barra e painéis (só na tela) ---------- */
+.et-barra { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #d9d2c9; }
+.et-barra small { flex-basis: 100%; text-align: center; color: #6f665d; font-size: 11px; }
+.et-botao { display: inline-flex; align-items: center; padding: 8px 16px; border: 1px solid #d9d2c9; border-radius: 8px; background: #fff; color: #2f2a26; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.et-botao:hover { border-color: #b08968; }
+.et-botao:disabled { opacity: .5; cursor: not-allowed; }
+.et-botao-primario { background: #b08968; border-color: #b08968; color: #fff; }
+.et-botao-primario:hover:not(:disabled) { background: #967256; }
+.et-link { padding: 0; border: 0; background: none; color: #967256; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+.et-config, .et-lista { max-width: 960px; margin: 16px auto 0; padding: 14px 18px; background: #fff; border: 1px solid #d9d2c9; border-radius: 10px; }
+.et-config-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 14px; }
+.et-config-grade label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #6f665d; }
+.et-config input[type="number"], .et-lista input[type="number"], .et-lista input[type="text"] { padding: 6px 8px; border: 1px solid #d9d2c9; border-radius: 6px; font: inherit; color: #2f2a26; }
+.et-config-campos { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; align-items: center; }
+.et-config-campos span { font-weight: 600; }
+.et-config-dica { margin: 10px 0 0; font-size: 12px; color: #6f665d; }
+
+.et-tabela { width: 100%; border-collapse: collapse; }
+.et-tabela th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #6f665d; padding: 6px 8px; border-bottom: 1px solid #d9d2c9; }
+.et-tabela td { padding: 6px 8px; border-bottom: 1px solid #f1ece6; }
+.et-qtd { width: 80px; }
+.et-lista-acoes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 12px; }
+.et-adicionar { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #6f665d; }
+.et-adicionar input { width: 220px; }
+.et-aviso { margin: 0 0 10px; padding: 8px 10px; border-radius: 6px; background: #fdecea; color: #8a1f17; }
+.et-vazio { margin: 0; color: #6f665d; }
+.et-previa-titulo { max-width: 960px; margin: 18px auto 6px; color: #6f665d; font-size: 12px; text-align: center; }
+
+/* ---------- Etiquetas ---------- */
+.et-folha { --et-largura: 50mm; --et-altura: 75mm; --et-espaco: 3mm; --et-margem: 0mm; --et-linha: 103mm; --et-fonte: 1; --et-picote: 44mm;
+    display: flex; flex-direction: column; align-items: center; gap: 4mm; padding: 0 0 40px; color: #000; }
+.et-linha { display: flex; gap: var(--et-espaco); width: var(--et-linha); height: var(--et-altura); padding-left: var(--et-margem); }
+
+.etiqueta { flex: 0 0 var(--et-largura); width: var(--et-largura); height: var(--et-altura); overflow: hidden;
+    display: flex; flex-direction: column; padding: 0 2.5mm; background: #fff; text-align: left; outline: 1px dashed #b5aca3;
+    font-family: Consolas, "Lucida Console", "Courier New", monospace; font-weight: 700; line-height: 1.1; }
+/* Parte de cima (até o picote) e parte de baixo, como a etiqueta do sistema antigo */
+.et-cima { flex: 0 0 var(--et-picote); height: var(--et-picote); display: flex; flex-direction: column; justify-content: center; gap: .6mm; overflow: hidden; }
+.et-baixo { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: .4mm; overflow: hidden; border-top: 1px dashed #b5aca3; }
+.et-loja { font-size: calc(14pt * var(--et-fonte)); letter-spacing: .02em; }
+.et-codigo-barras { max-width: 100%; }
+.etiqueta-barras { display: block; max-width: 100%; }
+.et-numero { font-size: calc(14pt * var(--et-fonte)); }
+.et-desc { font-size: calc(7pt * var(--et-fonte)); font-weight: 400; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.et-preco { font-size: calc(14pt * var(--et-fonte)); white-space: nowrap; }
+.et-tam, .et-ref { font-size: calc(14pt * var(--et-fonte)); white-space: nowrap; overflow: hidden; }
+.et-marca { font-size: calc(8pt * var(--et-fonte)); }
+.et-troca { font-size: calc(8pt * var(--et-fonte)); white-space: nowrap; }
+
+.sem-loja .et-loja, .sem-desc .et-desc, .sem-ref .et-ref, .sem-tam .et-tam, .sem-marca .et-marca,
+.sem-preco .et-preco, .sem-barras .et-codigo-barras, .sem-barras .et-numero, .sem-troca .et-troca { display: none; }
+
+/* ---------- Impressão: só as etiquetas, cada linha do rolo numa página ---------- */
+@media print {
+    html, body { background: #fff !important; }
+    .et-barra, .et-config, .et-lista, .et-previa-titulo { display: none !important; }
+    .et-folha { display: block; padding: 0; gap: 0; }
+    .et-linha { break-after: page; page-break-after: always; overflow: hidden; }
+    .et-linha:last-child { break-after: auto; page-break-after: auto; }
+    .etiqueta { outline: none; }
+    .et-baixo { border-top: 0; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

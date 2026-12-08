@@ -79,6 +79,11 @@ function linhaCupom(string $rotulo, string $valor, string $classe = ''): string
             <span>Cliente: <strong><?= e($nota['cliente']['nome']) ?></strong></span>
             <?php if ($nota['cliente']['cpf'] !== ''): ?><span>CPF: <?= e($nota['cliente']['cpf']) ?></span><?php endif; ?>
             <?php if ($nota['cliente']['telefone'] !== ''): ?><span>Tel.: <?= e($nota['cliente']['telefone']) ?></span><?php endif; ?>
+            <?php if (!empty($nota['cliente']['endereco']) && !($nota['entrega'] && !$nota['entrega']['outro'])): ?>
+                <span>Endereço:</span>
+                <?php foreach ($nota['cliente']['endereco'] as $l): ?><span><?= e($l) ?></span><?php endforeach; ?>
+            <?php endif; ?>
+            <?php if ($nota['cliente']['obs'] !== ''): ?><span>Obs.: <?= e($nota['cliente']['obs']) ?></span><?php endif; ?>
         </div>
     <?php endif; ?>
     <?php if ($nota['vendedor'] !== ''): ?>
@@ -165,6 +170,12 @@ function linhaCupom(string $rotulo, string $valor, string $classe = ''): string
         <div class="cupom-bloco">
             <span>Cliente: <strong><?= e($baixa['cliente']['nome']) ?></strong></span>
             <?php if ($baixa['cliente']['cpf'] !== ''): ?><span>CPF: <?= e($baixa['cliente']['cpf']) ?></span><?php endif; ?>
+            <?php if ($baixa['cliente']['telefone'] !== ''): ?><span>Tel.: <?= e($baixa['cliente']['telefone']) ?></span><?php endif; ?>
+            <?php if (!empty($baixa['cliente']['endereco'])): ?>
+                <span>Endereço:</span>
+                <?php foreach ($baixa['cliente']['endereco'] as $l): ?><span><?= e($l) ?></span><?php endforeach; ?>
+            <?php endif; ?>
+            <?php if ($baixa['cliente']['obs'] !== ''): ?><span>Obs.: <?= e($baixa['cliente']['obs']) ?></span><?php endif; ?>
         </div>
     <?php endif; ?>
     <?php if (carneDeAcordo((int) $p['CODIGO_VENDA'])): ?>

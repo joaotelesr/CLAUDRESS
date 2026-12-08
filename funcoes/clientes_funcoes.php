@@ -222,7 +222,7 @@ function clienteVazio(): array
     return [
         'id' => 0, 'nome' => '', 'cpf' => '', 'data_nasc' => '', 'sexo' => '', 'cep' => '', 'endereco' => '',
         'numero' => '', 'complemento' => '', 'bairro' => '', 'cidade' => '', 'uf' => 'SP', 'status' => 'Ativo',
-        'celular' => '', 'whatsapp' => '', 'instagram' => '', 'email' => '',
+        'celular' => '', 'whatsapp' => '', 'instagram' => '', 'email' => '', 'obs' => '',
     ];
 }
 
@@ -247,6 +247,7 @@ function clienteParaFormulario(array $linha, array $contatos): array
         'whatsapp'    => somenteDigitos($contatos[CONTATO_WHATSAPP] ?? ''),
         'instagram'   => trim($contatos[CONTATO_INSTAGRAM] ?? ''),
         'email'       => trim($contatos[CONTATO_EMAIL] ?? ''),
+        'obs'         => trim((string) ($linha['OBS'] ?? '')),
     ];
 }
 
@@ -273,6 +274,7 @@ function montarCliente(array $post, int $id = 0): array
         'whatsapp'    => somenteDigitos($t('whatsapp')),
         'instagram'   => ltrim($t('instagram'), '@ '),
         'email'       => $t('email'),
+        'obs'         => $t('obs'),
     ];
 }
 
@@ -314,6 +316,9 @@ function validarCliente(array $d, string $cpfAtual = ''): array
         if ($d[$campo] !== '' && !in_array(strlen($d[$campo]), [10, 11], true)) {
             $erros[$campo] = 'Número inválido. Use DDD + número.';
         }
+    }
+    if (mb_strlen($d['obs'] ?? '') > 255) {
+        $erros['obs'] = 'Máximo de 255 caracteres.';
     }
     if (mb_strlen($d['instagram']) > 100) {
         $erros['instagram'] = 'Máximo de 100 caracteres.';
@@ -366,6 +371,7 @@ function salvarCliente(array $d): int
             ':bairro' => $d['bairro'] === '' ? null : $d['bairro'],
             ':cidade' => $d['cidade'] === '' ? null : $d['cidade'],
             ':uf' => $d['uf'] === '' ? null : $d['uf'],
+            ':obs' => ($d['obs'] ?? '') === '' ? null : $d['obs'],
             ':status' => $d['status'], ':atual' => $hoje,
         ];
 
@@ -374,7 +380,7 @@ function salvarCliente(array $d): int
             executar(
                 'UPDATE CLIENTE
                     SET NOME = :nome, CPF = :cpf, DATA_NASCD = :nasc, SEXO_CLI = :sexo, CEP = :cep, ENDERECO = :end,
-                        NUMERO = :num, COMPLEMENTO = :comp, BAIRRO = :bairro, CIDADE = :cidade, UF = :uf,
+                        NUMERO = :num, COMPLEMENTO = :comp, BAIRRO = :bairro, CIDADE = :cidade, UF = :uf, OBS = :obs,
                         STATUS_CLI = :status, DTATUALIZA = :atual
                   WHERE CODIGO = :id',
                 $params
@@ -384,10 +390,10 @@ function salvarCliente(array $d): int
             $params[':loja'] = CODIGO_LOJA;
             executar(
                 'INSERT INTO CLIENTE
-                    (LOJA, NOME, CPF, DATA_NASCD, SEXO_CLI, CEP, ENDERECO, NUMERO, COMPLEMENTO, BAIRRO, CIDADE, UF,
+                    (LOJA, NOME, CPF, DATA_NASCD, SEXO_CLI, CEP, ENDERECO, NUMERO, COMPLEMENTO, BAIRRO, CIDADE, UF, OBS,
                      STATUS_CLI, DATA_CADASTRO, DTATUALIZA)
                  VALUES
-                    (:loja, :nome, :cpf, :nasc, :sexo, :cep, :end, :num, :comp, :bairro, :cidade, :uf,
+                    (:loja, :nome, :cpf, :nasc, :sexo, :cep, :end, :num, :comp, :bairro, :cidade, :uf, :obs,
                      :status, :atual, :atual2)',
                 $params + [':atual2' => $hoje]
             );

@@ -40,7 +40,44 @@ function clienteParaNota(?int $clienteId): ?array
         'nome'     => trim((string) $c['NOME']),
         'cpf'      => trim((string) $c['CPF']) !== '' ? formatarCpf((string) $c['CPF']) : '',
         'telefone' => trim($telefone) !== '' ? formatarTelefone($telefone) : '',
+        'endereco' => linhasEnderecoNota(
+            (string) ($c['ENDERECO'] ?? ''),
+            $c['NUMERO'] === null ? '' : (string) $c['NUMERO'],
+            (string) ($c['COMPLEMENTO'] ?? ''),
+            (string) ($c['BAIRRO'] ?? ''),
+            (string) ($c['CIDADE'] ?? ''),
+            (string) ($c['UF'] ?? ''),
+            (string) ($c['CEP'] ?? '')
+        ),
+        // Observação do cadastro (no sistema antigo era usada para ponto de referência da entrega)
+        'obs'      => trim((string) preg_replace('/\s+/u', ' ', (string) ($c['OBS'] ?? ''))),
     ];
+}
+
+/**
+ * Endereço em até 3 linhas para o cupom: "Rua, nº - complemento" / "Bairro - Cidade/UF" / "CEP 00000-000".
+ * Só entra o que estiver preenchido; sem rua nem CEP devolve [].
+ */
+function linhasEnderecoNota(string $rua, string $numero, string $complemento, string $bairro, string $cidade, string $uf, string $cep): array
+{
+    $rua = trim($rua); $numero = trim($numero); $complemento = trim($complemento);
+    $bairro = trim($bairro); $cidade = trim($cidade); $uf = mb_strtoupper(trim($uf));
+    $cepDigitos = preg_replace('/\D/', '', $cep);
+
+    $linha1 = '';
+    if ($rua !== '') {
+        $linha1 = $rua . ', ' . ($numero !== '' && $numero !== '0' ? $numero : 's/n');
+    } elseif ($numero !== '' && $numero !== '0') {
+        $linha1 = 'Nº ' . $numero;
+    }
+    if ($complemento !== '') {
+        $linha1 = $linha1 !== '' ? $linha1 . ' - ' . $complemento : $complemento;
+    }
+    $cidadeUf = $cidade . ($uf !== '' ? ($cidade !== '' ? '/' : '') . $uf : '');
+    $linha2 = $bairro . ($bairro !== '' && $cidadeUf !== '' ? ' - ' : '') . $cidadeUf;
+    $linha3 = $cepDigitos !== '' ? 'CEP ' . formatarCep($cepDigitos) : '';
+
+    return array_values(array_filter([$linha1, $linha2, $linha3], fn($l) => $l !== ''));
 }
 
 /**
@@ -69,11 +106,9 @@ function enderecoEntregaParaNota(array $venda): ?array
     if ($d === null || ($d['endereco'] === '' && $d['cep'] === '')) {
         return null;
     }
-    $linha1 = trim($d['endereco'] . ', ' . ($d['numero'] !== '' ? $d['numero'] : 's/n') . ($d['complemento'] !== '' ? ' - ' . $d['complemento'] : ''), ', ');
-    $linha2 = trim($d['bairro'] . ($d['bairro'] !== '' && $d['cidade'] !== '' ? ' - ' : '') . $d['cidade'] . ($d['uf'] !== '' ? '/' . $d['uf'] : ''));
     $servico = $frete !== null ? nomeServicoEnvio((string) $frete['SERVICO_NOME']) : (!empty($envios) ? nomeServicoEnvio((string) $envios[0]['SERVICO_NOME']) : '');
     return [
-        'linhas'  => array_values(array_filter([$linha1, $linha2, $d['cep'] !== '' ? 'CEP ' . formatarCep($d['cep']) : ''])),
+        'linhas'  => linhasEnderecoNota((string) $d['endereco'], (string) $d['numero'], (string) ($d['complemento'] ?? ''), (string) ($d['bairro'] ?? ''), (string) ($d['cidade'] ?? ''), (string) ($d['uf'] ?? ''), (string) $d['cep']),
         'outro'   => $outro,
         'servico' => $servico,
     ];

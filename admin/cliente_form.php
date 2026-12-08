@@ -181,6 +181,12 @@ require __DIR__ . '/includes/cabecalho.php';
             <?= erroCampo($erros, 'uf') ?>
         </div>
 
+        <div class="campo campo-largo">
+            <label for="obs">Observação / ponto de referência <small class="campo-opcional">(opcional, sai na nota)</small></label>
+            <input type="text" id="obs" name="obs" value="<?= e($dados['obs']) ?>" maxlength="255" placeholder="Ex.: em frente ao mercado, entregar no vizinho">
+            <?= erroCampo($erros, 'obs') ?>
+        </div>
+
         <?php if ($editando): ?>
             <div class="campo">
                 <label for="status">Situação</label>

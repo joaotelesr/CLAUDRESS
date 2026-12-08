@@ -46,6 +46,11 @@ if (ehPost()) {
                 avisarJanela('salvo', (int) ($salvo ?: $id), $editando ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.');
             }
             definirMensagem('sucesso', $editando ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.');
+            // "Salvar e imprimir etiqueta": vai direto para a tela de etiquetas do produto
+            if (($_POST['depois'] ?? '') === 'etiqueta') {
+                $salvoId = (int) ($salvo ?: $id);
+                redirecionar('etiquetas.php?id=' . $salvoId . '&produto=' . $salvoId);
+            }
             redirecionar('produtos.php');
         } catch (PDOException $e) {
             $erros['geral'] = 'Não foi possível gravar no banco de dados.' . (DB_MOSTRAR_ERROS ? ' ' . $e->getMessage() : '');
@@ -168,6 +173,11 @@ require __DIR__ . '/includes/cabecalho.php';
             <button type="button" class="botao botao-secundario" id="janela-cancelar">Cancelar</button>
         <?php else: ?>
             <a href="produtos.php" class="botao botao-secundario">Cancelar</a>
+            <?php if ($editando): ?>
+                <a href="etiquetas.php?id=<?= (int) $id ?>&amp;produto=<?= (int) $id ?>" class="botao botao-secundario"
+                   title="Imprime a etiqueta com os dados já salvos (alterações não salvas não entram)"><?= icone('imprimir', 16) ?> Imprimir etiqueta</a>
+            <?php endif; ?>
+            <button type="submit" class="botao botao-secundario" name="depois" value="etiqueta">Salvar e imprimir etiqueta</button>
         <?php endif; ?>
         <button type="submit" class="botao botao-primario">Salvar produto</button>
     </div>
