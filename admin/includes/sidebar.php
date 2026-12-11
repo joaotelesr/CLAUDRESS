@@ -14,8 +14,9 @@ $menu = [
     ['live.php',       'Live',                 'live',      ['live.php']],
     ['crediario.php',  'Crediário',            'crediario', ['crediario.php']],
     ['devolucoes.php', 'Devolução e troca',    'conciliacao', ['devolucoes.php']],   // ícone de setas (ida e volta)
-    ['vendas.php',     'Histórico de vendas',  'historico', ['vendas.php', 'venda_detalhe.php']],
-    ['envios.php',     'Envios',               'envio',     ['envios.php', 'envio_etiqueta.php', 'envio_config.php']],
+    ['vendas.php',     'Vendas',               'historico', ['vendas.php', 'venda_detalhe.php']],
+    ['envios.php',     'Envios',               'envio',     ['envios.php', 'envio_etiqueta.php']],
+    ['envio_config.php', 'Melhor Envio',         'config',  ['envio_config.php']],
     ['relatorios.php', 'Relatórios de vendas', 'extrato',   ['relatorios.php']],
     ['pagamentos.php', 'Formas de pagamento',  'pagamento', ['pagamentos.php']],
 ];

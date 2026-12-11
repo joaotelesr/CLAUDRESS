@@ -17,8 +17,8 @@
  * Configurações (token, remetente, pacotes padrão) ficam na tabela MELHORENVIO_CONFIG, editadas na tela
  * admin/envio_config.php. Nada disso vai para o GitHub.
  *
- * Ambiente "teste" usa sandbox.melhorenvio.com.br (saldo de mentira, etiqueta não vale nos Correios).
- * Ambiente "producao" usa melhorenvio.com.br e gasta dinheiro de verdade.
+ * O sistema usa só a conta real (melhorenvio.com.br), que gasta dinheiro de verdade. O ambiente de teste
+ * (sandbox) saiu da tela em 2026-12-11 para não confundir; envios antigos feitos nele continuam funcionando.
  */
 
 require_once __DIR__ . '/vendas_funcoes.php';   // buscarVenda, itensDaVenda, clientes
@@ -79,7 +79,10 @@ const ME_STATUS = [
 // Envios que ainda "contam" para a venda (não dá para comprar outra etiqueta por cima)
 const ENVIOS_ATIVOS = [ENVIO_CARRINHO, ENVIO_PAGO, ENVIO_GERADO, ENVIO_POSTADO, ENVIO_ENTREGUE, ENVIO_NAO_ENTREGUE];
 
-// Pacotes que aparecem como atalho na primeira vez (dá para mudar em Envios → Configurar)
+// Tamanho máximo das observações do envio (tela da etiqueta)
+const ME_OBS_MAX = 200;
+
+// Pacotes que aparecem como atalho na primeira vez (dá para mudar em Melhor Envio)
 const ME_PACOTES_INICIAIS = [
     ['nome' => 'Pequeno', 'peso' => 0.3, 'altura' => 4,  'largura' => 16, 'comprimento' => 24],
     ['nome' => 'Médio',   'peso' => 0.8, 'altura' => 10, 'largura' => 20, 'comprimento' => 30],
@@ -199,7 +202,7 @@ function configMelhorEnvio(): array
     garantirTabelasMelhorEnvio();
 
     $padrao = [
-        'ambiente' => ME_AMBIENTE_TESTE, 'token_teste' => '', 'token_producao' => '', 'email_contato' => '',
+        'ambiente' => ME_AMBIENTE_PRODUCAO, 'token_teste' => '', 'token_producao' => '', 'email_contato' => '',
         'nome' => NOME_LOJA, 'documento' => '', 'telefone' => '', 'email' => '',
         'cep' => '', 'endereco' => '', 'numero' => '', 'complemento' => '', 'bairro' => '', 'cidade' => '', 'uf' => '',
         'documento_fiscal' => 'declaracao', 'aviso_recebimento' => '0', 'mao_propria' => '0',
@@ -213,9 +216,8 @@ function configMelhorEnvio(): array
         $salvo[$l['CHAVE']] = (string) $l['VALOR'];
     }
     $c = array_merge($padrao, $salvo);
-    if (!isset(ME_URLS[$c['ambiente']])) {
-        $c['ambiente'] = ME_AMBIENTE_TESTE;
-    }
+    // Só a conta real: o ambiente de teste não aparece mais (o token de teste fica guardado só para envios antigos)
+    $c['ambiente'] = ME_AMBIENTE_PRODUCAO;
     return $c;
 }
 
@@ -237,7 +239,7 @@ function validarConfigMelhorEnvio(array $post, array $atual): array
     $t = fn(string $k, int $max = 120): string => mb_substr(trim((string) ($post[$k] ?? '')), 0, $max);
 
     $v = [
-        'ambiente'         => ($post['ambiente'] ?? '') === ME_AMBIENTE_PRODUCAO ? ME_AMBIENTE_PRODUCAO : ME_AMBIENTE_TESTE,
+        'ambiente'         => ME_AMBIENTE_PRODUCAO,
         'email_contato'    => $t('email_contato'),
         'nome'             => $t('nome', 60),
         'documento'        => somenteDigitos($post['documento'] ?? ''),
@@ -257,7 +259,7 @@ function validarConfigMelhorEnvio(array $post, array $atual): array
     ];
 
     // Token: o campo vem vazio quando a pessoa não quer trocar (o token salvo não aparece na tela)
-    foreach ([ME_AMBIENTE_TESTE, ME_AMBIENTE_PRODUCAO] as $amb) {
+    foreach ([ME_AMBIENTE_PRODUCAO] as $amb) {
         $novo = trim((string) ($post['token_' . $amb] ?? ''));
         $novo = preg_replace('/^Bearer\s+/i', '', $novo);
         if (!empty($post['apagar_token_' . $amb])) {
@@ -383,7 +385,7 @@ function pendenciasConfigMelhorEnvio(array $config): array
 {
     $falta = [];
     if (tokenAtual($config) === '') {
-        $falta[] = 'o token do Melhor Envio (' . rotuloAmbiente($config['ambiente']) . ')';
+        $falta[] = 'o token do Melhor Envio';
     }
     if ($config['email_contato'] === '') {
         $falta[] = 'o e-mail de contato';
@@ -442,7 +444,7 @@ function chamarMelhorEnvio(array $config, string $metodo, string $caminho, ?arra
 {
     $token = tokenAtual($config);
     if ($token === '') {
-        throw new MelhorEnvioErro('Falta colar o token do Melhor Envio em Envios → Configurar.');
+        throw new MelhorEnvioErro('Falta colar o token do Melhor Envio em Melhor Envio (menu lateral).');
     }
 
     $url = urlBaseMelhorEnvio($config['ambiente']) . '/api/v2' . $caminho;
@@ -518,7 +520,7 @@ function requisicaoHttp(string $metodo, string $url, array $cabecalhos, ?string 
 function mensagemErroMelhorEnvio(int $codigo, array $dados, string $texto): string
 {
     if ($codigo === 401) {
-        return 'O Melhor Envio recusou o token (vencido ou de outro ambiente). Gere um novo token e cole em Envios → Configurar.';
+        return 'O Melhor Envio recusou o token (vencido ou de outro ambiente). Gere um novo token e cole em Melhor Envio (menu lateral).';
     }
     if ($codigo === 403) {
         return 'O token não tem permissão para isso. Ao gerar o token no Melhor Envio, marque todas as permissões.';
@@ -545,7 +547,7 @@ function mensagemErroMelhorEnvio(int $codigo, array $dados, string $texto): stri
     }
     $msg = 'Melhor Envio: ' . implode(' ', $partes);
     if (isset($dados['errors']['agency']) || stripos($msg, 'agenc') !== false || stripos($msg, 'agênc') !== false) {
-        $msg .= ' Para Jadlog, coloque o número da agência em Envios → Configurar.';
+        $msg .= ' Para Jadlog, coloque o número da agência em Melhor Envio.';
     }
     return $msg;
 }
@@ -595,6 +597,7 @@ function destinatarioDaVenda(array $venda): ?array
         'bairro'      => trim((string) ($c['BAIRRO'] ?? '')),
         'cidade'      => trim((string) ($c['CIDADE'] ?? '')),
         'uf'          => strtoupper(trim((string) ($c['UF'] ?? ''))),
+        'obs'         => trim((string) ($c['OBS'] ?? '')),   // observações do cadastro (sugestão para a etiqueta)
         'outro_endereco' => false,
     ];
 
@@ -647,6 +650,9 @@ function lerPacote(array $post, float $valorPadrao): array
         'valor_declarado' => isset($post['valor_declarado']) && trim((string) $post['valor_declarado']) !== ''
                                 ? round(paraDecimal($post['valor_declarado']), 2) : round($valorPadrao, 2),
         'nfe'             => somenteDigitos($post['nfe'] ?? ''),
+        // Observações do envio (vêm do cadastro da cliente e podem ser editadas na tela da etiqueta)
+        'observacao'      => mb_substr(trim(preg_replace('/\s+/u', ' ', (string) ($post['observacao'] ?? ''))), 0, ME_OBS_MAX),
+        'obs_complemento' => !empty($post['obs_complemento']),
     ];
 
     $erros = [];
@@ -779,6 +785,10 @@ function montarPedidoCarrinho(array $config, array $venda, array $destinatario, 
         'country_id'  => 'BR',
         'postal_code' => $destinatario['cep'],
     ];
+    // Observação no complemento: sai no endereço da etiqueta, à vista do entregador
+    if (($pacote['observacao'] ?? '') !== '' && !empty($pacote['obs_complemento'])) {
+        $destino['complement'] = trim($destinatario['complemento'] . ($destinatario['complemento'] !== '' ? ' - ' : '') . $pacote['observacao']);
+    }
     if ($destinatario['email'] === '') {
         unset($destino['email']);   // e-mail da cliente é opcional
     }
@@ -815,6 +825,9 @@ function montarPedidoCarrinho(array $config, array $venda, array $destinatario, 
         'platform'        => NOME_LOJA,
         'tags'            => [['tag' => 'Venda #' . (int) $venda['CODIGO_VENDA'], 'url' => null]],
     ];
+    if (($pacote['observacao'] ?? '') !== '') {
+        $opcoes['reminder'] = $pacote['observacao'];   // "anotação" do Melhor Envio: sai impressa junto com a etiqueta
+    }
     if ($comNota) {
         $opcoes['invoice'] = ['key' => $pacote['nfe']];
     }
@@ -1259,7 +1272,7 @@ function cotarFreteCliente(array $config, int $clienteId, array $pacote, string 
 {
     $falta = pendenciasCotacao($config);
     if (!empty($falta)) {
-        return ['ok' => false, 'configurar' => true, 'erro' => 'Para calcular o frete, falta configurar ' . implode(', ', $falta) . ' em Envios → Configurar.'];
+        return ['ok' => false, 'configurar' => true, 'erro' => 'Para calcular o frete, falta configurar ' . implode(', ', $falta) . ' em Melhor Envio (menu lateral).'];
     }
     $d = destinatarioDaVenda(['CODIGO_CLIENTE' => $clienteId]);
     if ($d === null) {

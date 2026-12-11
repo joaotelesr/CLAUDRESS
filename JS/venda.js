@@ -473,6 +473,13 @@
         });
     }
 
+    // Depois de editar a cliente na janela (cliente_janela.js): atualiza o nome mostrado sem desfazer a escolha
+    window.atualizarNomeClienteVenda = function (nome) {
+        if (!nome || $('cliente-id').value === '') { return; }
+        nomeClienteEscolhida = String(nome);
+        $('cliente-busca').value = nomeClienteEscolhida;
+    };
+
     $('cliente-busca').addEventListener('input', function () {
         if ($('cliente-id').value !== '') { escolherCliente(null); }   // mexeu no texto: desfaz a escolha
     });

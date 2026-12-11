@@ -154,3 +154,18 @@ html[data-tema="escuro"] .grade-endereco input { background: var(--cor-superfici
 .rotulo-empresa { display: block; margin-top: 6px; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--cor-suave); }
 .aviso-endereco-venda { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: #fff6e5; font-size: .85rem; border: 1px solid #f0dcb4; }
 html[data-tema="escuro"] .aviso-endereco-venda { background: #3a2e18; color: #f0c97a; border-color: #4d3c1d; }
+
+/* Observações do envio (tela da etiqueta) */
+.campo-obs-envio { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.campo-obs-envio textarea { box-sizing: border-box; width: 100%; padding: 9px 12px; border: 1px solid var(--cor-borda); border-radius: 10px; font: inherit; font-size: .92rem; line-height: 1.45; resize: vertical; background: #fff; color: inherit; }
+html[data-tema="escuro"] .campo-obs-envio textarea { background: var(--cor-superficie-2); }
+
+/* Nova venda: escolha "não envia / só calcular / calcular e gerar etiqueta" */
+.frete-modos { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.frete-modo { display: flex; align-items: flex-start; gap: 8px; flex: 1 1 180px; padding: 9px 12px; border: 1px solid var(--cor-borda); border-radius: 10px; cursor: pointer; }
+.frete-modo input { margin-top: 3px; accent-color: var(--cor-primaria); }
+.frete-modo strong { display: block; font-size: .92rem; }
+.frete-modo small { display: block; color: var(--cor-suave); font-size: .8rem; }
+.frete-modo:has(input:checked) { border-color: var(--cor-primaria, #b5838d); box-shadow: 0 0 0 1px var(--cor-primaria, #b5838d) inset; }
+.frete-modo.desligado { opacity: .55; cursor: not-allowed; }
+.frete-modo-aviso { margin: 0 0 8px; font-size: .85rem; }

@@ -10,6 +10,7 @@ require_once __DIR__ . '/../config/config.php';
 require_once RAIZ_PROJETO . '/funcoes/cancelamento_funcoes.php';
 require_once RAIZ_PROJETO . '/funcoes/notas_funcoes.php';
 require_once RAIZ_PROJETO . '/funcoes/melhorenvio_funcoes.php';
+require_once RAIZ_PROJETO . '/funcoes/venda_vendedor_funcoes.php';
 
 $id    = (int) ($_GET['id'] ?? 0);
 $venda = buscarVenda($id);
@@ -28,6 +29,14 @@ $cancelada  = trim((string) $venda['STATUS_VENDA']) === STATUS_VENDA_CANCELADA;
 $cancelamento = $cancelada ? cancelamentoDaVenda($id) : null;   // vendas canceladas no sistema antigo não têm registro
 $enviosVenda  = enviosDaVenda($id);                              // etiquetas do Melhor Envio (a mais nova primeiro)
 $envioAtivo   = envioAtivoDaVenda($id);
+// Vendedor da venda: dá para trocar em venda finalizada e em condição em aberto (venda_vendedor.php)
+$vendedorAtual   = vendedorDaVenda($id);
+$podeTrocarVend  = podeTrocarVendedor($venda);
+$opcoesVendedor  = $podeTrocarVend ? opcoesVendedores($vendedorAtual) : [];
+$nomeVendedorAtual = '';
+foreach ($itens as $iv) {
+    if ((int) $iv['CODIGO_VENDEDOR'] === $vendedorAtual && $iv['VENDEDOR']) { $nomeVendedorAtual = trim((string) $iv['VENDEDOR']); break; }
+}
 
 // Impressão da nota (cupom não fiscal). A Nova venda manda para cá com ?imprimir=1 logo depois de finalizar.
 $urlNota            = urlNota('venda', $id);
@@ -161,6 +170,33 @@ require __DIR__ . '/includes/cabecalho.php';
                     <?php if ($freteVenda > 0): ?><div><dt>Frete (à parte)</dt><dd><?= formatarMoeda($freteVenda) ?></dd></div><?php endif; ?>
                 <?php endif; ?>
             </dl>
+            <?php if ($podeTrocarVend): ?>
+                <form method="post" action="venda_vendedor.php" class="form-trocar-vendedor" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--cor-borda)">
+                    <input type="hidden" name="id" value="<?= $id ?>">
+                    <input type="hidden" name="token" value="<?= e(tokenLogin()) ?>">
+                    <div class="campo">
+                        <label for="trocar-vendedor">Vendedor</label>
+                        <div style="display:flex;gap:8px;align-items:center">
+                            <select id="trocar-vendedor" name="vendedor_id" required style="flex:1;min-width:0">
+                                <?php if ($vendedorAtual <= 0): ?><option value="" selected>Selecione...</option><?php endif; ?>
+                                <?php foreach ($opcoesVendedor as $ov): ?>
+                                    <option value="<?= (int) $ov['CODIGO'] ?>" <?= (int) $ov['CODIGO'] === $vendedorAtual ? 'selected' : '' ?>><?= e($ov['NOME']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit" class="botao botao-secundario botao-pequeno" id="trocar-vendedor-botao" disabled>Trocar</button>
+                        </div>
+                        <small class="texto-suave">Muda o vendedor de todas as peças desta <?= $emCondicao ? 'condição' : 'venda' ?>.</small>
+                    </div>
+                </form>
+                <script>
+                    (function () {
+                        var s = document.getElementById('trocar-vendedor'), b = document.getElementById('trocar-vendedor-botao'), inicial = s.value;
+                        s.addEventListener('change', function () { b.disabled = !s.value || s.value === inicial; });
+                    })();
+                </script>
+            <?php elseif ($nomeVendedorAtual !== ''): ?>
+                <p class="texto-suave" style="margin:10px 0 0">Vendedor: <?= e($nomeVendedorAtual) ?></p>
+            <?php endif; ?>
         </section>
 
         <?php if (!empty($enviosVenda)): ?>

@@ -5,15 +5,19 @@
  *  2) Pacote: peso e medidas digitados (ou um atalho de pacote padrão).
  *  3) Frete: "Calcular frete" consulta o Melhor Envio (frete_cotar.php) com Correios e transportadoras; a opção mais
  *     barata já vai para o campo Frete do quadro Pagamento, e clicar em outra troca o valor.
+ * Modo (radios frete_modo): "Não envia", "Só calcular o frete" (calculadora) ou "Calcular e gerar etiqueta" (a tela da
+ * etiqueta abre depois de finalizar). Ao clicar em "Condição" a etiqueta não é gerada: o modo vira "só calcular".
  * Carregado ANTES do venda.js, que avisa a troca de cliente com o evento "cliente-escolhida".
  */
 (function () {
     'use strict';
 
     var cfg = window.FRETE_VENDA || { pacotes: [], configurado: false, escolhido: {} };
-    var caixa = document.getElementById('frete-correios');
+    var modos = document.querySelectorAll('input[name="frete_modo"]');
     var painel = document.getElementById('frete-painel');
-    if (!caixa || !painel) { return; }
+    if (!modos.length || !painel) { return; }
+    function modo() { var r = document.querySelector('input[name="frete_modo"]:checked'); return r ? r.value : ''; }
+    var caixa = { get checked() { return modo() !== ''; } };   // "envia para a cliente" (calcular ou etiqueta)
 
     function $(id) { return document.getElementById(id); }
     var medidas = ['peso', 'altura', 'largura', 'comprimento'];
@@ -190,7 +194,7 @@
     // ---------- Liga/desliga ----------
     function alternar() {
         painel.hidden = !caixa.checked;
-        if ($('entrega-dica')) { $('entrega-dica').hidden = caixa.checked; }
+        if ($('frete-modo-aviso')) { $('frete-modo-aviso').hidden = !caixa.checked; }
         if (!caixa.checked) {
             // Desmarcou: tira o frete que foi calculado (o digitado à mão fica)
             if ($('frete') && freteAuto !== '' && $('frete').value === freteAuto) {
@@ -246,7 +250,25 @@
             }, true);
         }
     }
-    caixa.addEventListener('change', alternar);
+    var estavaLigado = caixa.checked;
+    modos.forEach(function (r) {
+        r.addEventListener('change', function () {
+            // Trocar entre "só calcular" e "gerar etiqueta" não precisa recalcular
+            if (caixa.checked === estavaLigado) { return; }
+            estavaLigado = caixa.checked;
+            alternar();
+        });
+    });
+
+    // Condição nunca gera etiqueta: ao clicar em "Condição", o modo vira "só calcular"
+    var formVenda = document.getElementById('form-venda');
+    if (formVenda) {
+        formVenda.addEventListener('submit', function (ev) {
+            if (!ev.submitter || ev.submitter.value !== 'condicao' || modo() !== 'etiqueta') { return; }
+            var calc = document.querySelector('input[name="frete_modo"][value="calcular"]');
+            if (calc) { calc.checked = true; }
+        }, true);
+    }
     document.addEventListener('cliente-escolhida', function (ev) {
         var novo = ev.detail ? String(ev.detail.id) : '';
         if (novo === clienteId) { return; }
@@ -254,5 +276,5 @@
         if (caixa.checked) { carregarEnderecoCadastro(); calcular(); }
     });
     painel.hidden = !caixa.checked;
-    if ($('entrega-dica')) { $('entrega-dica').hidden = caixa.checked; }
+    if ($('frete-modo-aviso')) { $('frete-modo-aviso').hidden = !caixa.checked; }
 })();

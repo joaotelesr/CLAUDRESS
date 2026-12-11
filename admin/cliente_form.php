@@ -1,14 +1,32 @@
 <?php
 /**
  * cliente_form.php - Cadastro e edição de cliente, com resumo de compras
+ * cliente_form.php?id=ID&janela=1 abre só o formulário, dentro da janela da Nova venda ("Editar cliente"):
+ * ao salvar ou cancelar, avisa a Nova venda (postMessage) em vez de ir para a lista de clientes.
  */
 require_once __DIR__ . '/../config/config.php';
 require_once RAIZ_PROJETO . '/funcoes/clientes_funcoes.php';
 
-$id    = (int) ($_GET['id'] ?? 0);
+$id         = (int) ($_GET['id'] ?? 0);
+$modoJanela = ($_GET['janela'] ?? '') === '1';
+
+/** Avisa a Nova venda (página que abriu a janela) e encerra. $acao = 'salvo' | 'fechar'. */
+function avisarJanelaCliente(string $acao, int $id, string $nome = '', string $texto = ''): void
+{
+    $msg = json_encode(['tipo' => 'cliente-janela', 'acao' => $acao, 'id' => $id, 'nome' => $nome, 'texto' => $texto],
+        JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+    echo '<!DOCTYPE html><html lang="pt-BR"><meta charset="UTF-8"><body><script>'
+        . 'try { window.parent.postMessage(' . $msg . ', window.location.origin); } catch (e) {}'
+        . '</script><p style="font-family:sans-serif">' . e($texto) . '</p></body></html>';
+    exit;
+}
+
 $linha = $id > 0 ? buscarCliente($id) : null;
 
 if ($id > 0 && $linha === null) {
+    if ($modoJanela) {
+        avisarJanelaCliente('fechar', $id, '', 'Cliente não encontrado.');
+    }
     definirMensagem('erro', 'Cliente não encontrado.');
     redirecionar('clientes.php');
 }
@@ -25,6 +43,9 @@ if (ehPost()) {
     if (empty($erros)) {
         try {
             salvarCliente($dados);
+            if ($modoJanela && $editando) {
+                avisarJanelaCliente('salvo', $id, trim((string) $dados['nome']), 'Cliente salvo.');
+            }
             definirMensagem('sucesso', $editando ? 'Cliente atualizado com sucesso.' : 'Cliente cadastrado com sucesso.');
             redirecionar('clientes.php');
         } catch (PDOException $e) {
@@ -33,7 +54,7 @@ if (ehPost()) {
     }
 }
 
-$compras      = $editando ? resumoComprasCliente($id) : null;
+$compras      = $editando && !$modoJanela ? resumoComprasCliente($id) : null;
 $tituloPagina = $editando ? 'Editar cliente #' . $id : 'Novo cliente';
 $cssPagina    = ['cadastros.css', 'vendas.css'];
 
@@ -46,7 +67,7 @@ require __DIR__ . '/includes/cabecalho.php';
     </div>
 <?php endif; ?>
 
-<?php if ($editando): ?>
+<?php if ($editando && !$modoJanela): ?>
     <?php
     $foneCliente    = $dados['whatsapp'] ?: $dados['celular'];
     $modelosCliente = substr((string) $dados['data_nasc'], 5, 2) === date('m') ? modelosAniversario() : modelosGerais();
@@ -201,7 +222,11 @@ require __DIR__ . '/includes/cabecalho.php';
     </div>
 
     <div class="formulario-acoes">
-        <a href="clientes.php" class="botao botao-secundario">Cancelar</a>
+        <?php if ($modoJanela): ?>
+            <button type="button" class="botao botao-secundario" id="janela-cancelar">Cancelar</button>
+        <?php else: ?>
+            <a href="clientes.php" class="botao botao-secundario">Cancelar</a>
+        <?php endif; ?>
         <button type="submit" class="botao botao-primario">Salvar cliente</button>
     </div>
 </form>
@@ -231,4 +256,12 @@ require __DIR__ . '/includes/cabecalho.php';
 
 <script src="../JS/mascaras.js"></script>
 <script src="../JS/cliente_form.js"></script>
+<?php if ($modoJanela): ?>
+<script>
+// Dentro da janela da Nova venda: "Cancelar" só fecha a janela
+document.getElementById('janela-cancelar').addEventListener('click', function () {
+    window.parent.postMessage({ tipo: 'cliente-janela', acao: 'fechar', id: <?= (int) $id ?> }, window.location.origin);
+});
+</script>
+<?php endif; ?>
 <?php require __DIR__ . '/includes/rodape.php'; ?>

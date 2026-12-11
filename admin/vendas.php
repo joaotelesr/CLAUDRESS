@@ -22,7 +22,7 @@ $cancelamentos = cancelamentosPorVendas(array_column(
 $qtdCanceladas = $filtros['status'] === STATUS_VENDA_CANCELADA ? 0 : contarVendasCanceladas();
 $tipos   = listarTiposPagamento();
 
-$tituloPagina = 'Histórico de vendas';
+$tituloPagina = 'Vendas';
 $cssPagina    = ['cadastros.css', 'paginacao.css', 'vendas.css'];
 
 require __DIR__ . '/includes/cabecalho.php';

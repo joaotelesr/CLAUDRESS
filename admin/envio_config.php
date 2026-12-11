@@ -1,6 +1,6 @@
 <?php
 /**
- * envio_config.php - Configurações do Melhor Envio: ambiente (teste ou conta real), token de acesso,
+ * envio_config.php - Configurações do Melhor Envio (item "Melhor Envio" do menu lateral): token de acesso da conta real,
  * dados do remetente (a loja), nota fiscal ou declaração de conteúdo, serviços e pacotes padrão.
  * Tudo fica na tabela MELHORENVIO_CONFIG do banco (nada vai para o GitHub).
  */
@@ -32,7 +32,7 @@ if (ehPost()) {
                     $saldo = null;
                 }
                 $nome  = trim(($conta['firstname'] ?? '') . ' ' . ($conta['lastname'] ?? '')) ?: ($conta['email'] ?? 'conta sem nome');
-                definirMensagem('sucesso', 'Conexão OK (' . rotuloAmbiente($config['ambiente']) . '): conta ' . $nome
+                definirMensagem('sucesso', 'Conexão OK: conta ' . $nome
                     . ($saldo !== null ? ', saldo ' . formatarMoeda($saldo) : '') . '.');
             } catch (MelhorEnvioErro $e) {
                 definirMensagem('erro', 'Configurações salvas, mas o teste falhou. ' . $e->getMessage());
@@ -76,7 +76,7 @@ foreach ($gruposServicos as $lista) {
 }
 $num = fn($v, int $casas = 0): string => numeroCurto($v, $casas);
 
-$tituloPagina = 'Configurar Melhor Envio';
+$tituloPagina = 'Melhor Envio';
 $cssPagina    = ['cadastros.css', 'envios.css'];
 
 require __DIR__ . '/includes/cabecalho.php';
@@ -85,7 +85,7 @@ require __DIR__ . '/includes/cabecalho.php';
 <div class="cabecalho-pagina">
     <p>Dados que o sistema usa para cotar e comprar as etiquetas no Melhor Envio.</p>
     <div class="acoes-condicao">
-        <a href="envios.php" class="botao botao-secundario">Voltar aos envios</a>
+        <a href="envios.php" class="botao botao-secundario">Ver envios</a>
     </div>
 </div>
 
@@ -95,29 +95,17 @@ require __DIR__ . '/includes/cabecalho.php';
     <section class="cartao">
         <div class="cartao-titulo"><h2>Conta do Melhor Envio</h2></div>
 
-        <div class="escolha-ambiente">
-            <label class="opcao-frete">
-                <input type="radio" name="ambiente" value="<?= ME_AMBIENTE_TESTE ?>" <?= $config['ambiente'] === ME_AMBIENTE_TESTE ? 'checked' : '' ?>>
-                <span class="opcao-nome"><strong>Ambiente de teste</strong><small>sandbox.melhorenvio.com.br · saldo de mentira, para treinar</small></span>
-            </label>
-            <label class="opcao-frete">
-                <input type="radio" name="ambiente" value="<?= ME_AMBIENTE_PRODUCAO ?>" <?= $config['ambiente'] === ME_AMBIENTE_PRODUCAO ? 'checked' : '' ?>>
-                <span class="opcao-nome"><strong>Conta real</strong><small>melhorenvio.com.br · gasta o saldo de verdade</small></span>
-            </label>
-        </div>
-
         <div class="formulario-grade">
-            <?php foreach ([ME_AMBIENTE_TESTE => 'Token do ambiente de teste', ME_AMBIENTE_PRODUCAO => 'Token da conta real'] as $amb => $rotulo): ?>
-                <div class="campo campo-largo">
-                    <label for="token_<?= $amb ?>"><?= e($rotulo) ?></label>
-                    <input type="password" id="token_<?= $amb ?>" name="token_<?= $amb ?>" autocomplete="new-password"
-                           placeholder="<?= $config['token_' . $amb] !== '' ? 'Salvo (' . e(tokenMascarado($config['token_' . $amb])) . '). Cole outro só para trocar.' : 'Cole aqui o token gerado no painel' ?>">
-                    <?php if ($config['token_' . $amb] !== ''): ?>
-                        <label class="checkbox-linha"><input type="checkbox" name="apagar_token_<?= $amb ?>" value="1"> apagar este token</label>
-                    <?php endif; ?>
-                    <?= erroCampo($erros, 'token_' . $amb) ?>
-                </div>
-            <?php endforeach; ?>
+            <div class="campo campo-largo">
+                <label for="token_producao">Token do Melhor Envio</label>
+                <input type="password" id="token_producao" name="token_producao" autocomplete="new-password"
+                       placeholder="<?= $config['token_producao'] !== '' ? 'Salvo (' . e(tokenMascarado($config['token_producao'])) . '). Cole outro só para trocar.' : 'Cole aqui o token gerado no painel do Melhor Envio' ?>">
+                <?php if ($config['token_producao'] !== ''): ?>
+                    <label class="checkbox-linha"><input type="checkbox" name="apagar_token_producao" value="1"> apagar este token</label>
+                <?php endif; ?>
+                <small class="texto-suave">Conta real (melhorenvio.com.br): a compra da etiqueta desconta do saldo.</small>
+                <?= erroCampo($erros, 'token_producao') ?>
+            </div>
             <div class="campo">
                 <label for="email_contato">E-mail da loja</label>
                 <input type="email" id="email_contato" name="email_contato" value="<?= e($config['email_contato']) ?>">
@@ -129,10 +117,10 @@ require __DIR__ . '/includes/cabecalho.php';
         <details class="ajuda-token">
             <summary>Como pegar o token</summary>
             <ol>
-                <li>Entre no Melhor Envio (para testar: <strong>sandbox.melhorenvio.com.br</strong>, que tem cadastro separado; para valer: <strong>melhorenvio.com.br</strong>).</li>
+                <li>Entre na sua conta em <strong>melhorenvio.com.br</strong>.</li>
                 <li>No menu, abra <strong>Integrações</strong> → <strong>Permissões de acesso</strong> (ou "Tokens").</li>
                 <li>Clique em <strong>Gerar novo token</strong>, dê um nome (ex.: "Sistema Clau Dress") e marque <strong>todas as permissões</strong>.</li>
-                <li>Copie o token (é um texto bem comprido) e cole no campo do ambiente certo aqui em cima.</li>
+                <li>Copie o token (é um texto bem comprido) e cole no campo aqui em cima.</li>
                 <li>Clique em <strong>Salvar e testar conexão</strong>.</li>
             </ol>
         </details>
@@ -142,7 +130,7 @@ require __DIR__ . '/includes/cabecalho.php';
         <div class="cartao-titulo"><h2>Remetente (de onde sai o pacote)</h2></div>
         <div class="formulario-grade">
             <div class="campo campo-largo">
-                <label for="nome">Nome</label>
+                <label for="nome">Nome (sai na etiqueta como remetente)</label>
                 <input type="text" id="nome" name="nome" maxlength="60" value="<?= e($config['nome']) ?>">
             </div>
             <div class="campo">

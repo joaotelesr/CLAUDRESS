@@ -100,6 +100,7 @@ html[data-tema="escuro"] .barra-rotulo { color: var(--cor-suave); }
 html[data-tema="escuro"] .barra-progresso { background: #36302a; }
 html[data-tema="escuro"] .barra-progresso span { background: #c49a76; }
 html[data-tema="escuro"] .linha-selecionada { background: var(--cor-destaque); }
+html[data-tema="escuro"] .destaque-cidade { background: var(--cor-destaque); color: var(--cor-texto); }   /* faixa de aviso dos relatórios (ex.: Clientes sem comprar) */
 
 /* Nova venda: busca, pagamentos e resumo */
 html[data-tema="escuro"] .sugestoes { background: var(--cor-superficie); border-color: var(--cor-borda); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
@@ -139,3 +140,6 @@ html[data-tema="escuro"] .paginacao-atual { background: var(--cor-primaria); col
 html[data-tema="escuro"] .modal { box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
 html[data-tema="escuro"] .modal::backdrop { background: rgba(0, 0, 0, .6); }
 html[data-tema="escuro"] .modal-icone { background: var(--cor-destaque); color: var(--cor-primaria-escura); }
+
+/* Editar condição: selo "mudou" */
+html[data-tema="escuro"] .selo-mudou { color: #ecc47a; background: rgba(214, 158, 46, .2); }

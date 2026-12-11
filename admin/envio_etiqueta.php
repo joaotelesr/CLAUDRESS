@@ -6,12 +6,17 @@
  * 1. Mostra o endereço da cliente (avisa o que falta no cadastro).
  * 2. A pessoa digita o peso e as medidas do pacote (ou clica num pacote padrão para preencher).
  * 3. "Ver preços": cotação de PAC, SEDEX e Mini Envios, com o frete que a cliente pagou ao lado.
- * 4. "Comprar e gerar etiqueta": paga com o saldo do Melhor Envio, gera a etiqueta e guarda o rastreio.
+ * 4. Observações do envio: vêm do cadastro da cliente (campo Observações) e dá para editar ou apagar.
+ *    Saem impressas junto com a etiqueta (e, se marcar, no complemento do endereço).
+ * 5. "Comprar e gerar etiqueta": paga com o saldo do Melhor Envio, gera a etiqueta e guarda o rastreio.
+ * ?da_venda=1: veio da Nova venda ("Calcular e gerar etiqueta"); depois volta ao detalhe perguntando da nota.
  */
 require_once __DIR__ . '/../config/config.php';
 require_once RAIZ_PROJETO . '/funcoes/melhorenvio_funcoes.php';
 
 $vendaId = (int) ($_GET['venda'] ?? $_POST['venda'] ?? 0);
+$daVenda = !empty($_GET['da_venda']) || !empty($_POST['da_venda']);
+$voltar  = 'venda_detalhe.php?id=' . $vendaId . ($daVenda ? '&imprimir=1' : '');   // da Nova venda: o detalhe pergunta da nota
 $venda   = buscarVenda($vendaId);
 if ($venda === null) {
     definirMensagem('erro', 'Venda não encontrada.');
@@ -36,9 +41,10 @@ $pacotes        = pacotesPadrao($config);
 $comNota        = $config['documento_fiscal'] === 'nfe';
 $valorPadrao    = (float) $venda['TOTAL'];
 $freteCobrado   = (float) ($venda['VALOR_FRETE'] ?? 0);
-$producao       = $config['ambiente'] === ME_AMBIENTE_PRODUCAO;
 
-$pacote  = ['peso' => '', 'altura' => '', 'largura' => '', 'comprimento' => '', 'valor_declarado' => $valorPadrao, 'nfe' => ''];
+// Observações: começa com as do cadastro da cliente; a pessoa apaga o que não for do envio
+$pacote  = ['peso' => '', 'altura' => '', 'largura' => '', 'comprimento' => '', 'valor_declarado' => $valorPadrao, 'nfe' => '',
+            'observacao' => mb_substr((string) ($destinatario['obs'] ?? ''), 0, ME_OBS_MAX), 'obs_complemento' => false];
 $freteSalvo = freteEscolhidoDaVenda($vendaId);   // serviço e pacote escolhidos na Nova venda
 $servicoPreferido = $freteSalvo ? (int) $freteSalvo['SERVICO_ID'] : 0;
 $erros   = [];
@@ -69,7 +75,7 @@ if (!ehPost() && $freteSalvo !== null && empty($faltaCliente) && empty($faltaCon
 if (ehPost()) {
     if (!hash_equals(tokenLogin(), (string) ($_POST['token'] ?? ''))) {
         definirMensagem('erro', 'A página ficou aberta muito tempo. Tente de novo.');
-        redirecionar('envio_etiqueta.php?venda=' . $vendaId);
+        redirecionar('envio_etiqueta.php?venda=' . $vendaId . ($daVenda ? '&da_venda=1' : ''));
     }
 
     [$pacote, $erros] = lerPacote($_POST, $valorPadrao);
@@ -92,7 +98,7 @@ if (ehPost()) {
                 $envioId = comprarEtiqueta($config, $venda, $destinatario, $pacote, $servicoId, $nome, $prazo);
                 $envio   = buscarEnvio($envioId);
                 definirMensagem('sucesso', 'Etiqueta ' . $nome . ' gerada' . ($envio['RASTREIO'] ? ', rastreio ' . $envio['RASTREIO'] : '') . '. Clique em "Imprimir etiqueta".');
-                redirecionar('venda_detalhe.php?id=' . $vendaId);
+                redirecionar($voltar);
             }
 
             $opcoes = cotarEnvio($config, $destinatario, $pacote);
@@ -107,7 +113,7 @@ if (ehPost()) {
             $ativo = envioAtivoDaVenda($vendaId);
             if ($ativo !== null) {
                 definirMensagem('erro', $erroApi . ' O envio ficou salvo; abra Envios e clique em "Continuar" quando resolver.');
-                redirecionar('venda_detalhe.php?id=' . $vendaId);
+                redirecionar($voltar);
             }
         }
     }
@@ -125,17 +131,13 @@ require __DIR__ . '/includes/cabecalho.php';
     <p>Etiqueta pelo Melhor Envio (Correios ou transportadora) · venda #<?= $vendaId ?> de <?= formatarData($venda['DATA']) ?></p>
     <div class="acoes-condicao">
         <a href="envio_config.php" class="botao botao-secundario">Configurar</a>
-        <a href="venda_detalhe.php?id=<?= $vendaId ?>" class="botao botao-secundario">Voltar à venda</a>
+        <a href="<?= e($voltar) ?>" class="botao botao-secundario"><?= $daVenda ? 'Gerar depois' : 'Voltar à venda' ?></a>
     </div>
 </div>
 
-<div class="aviso-ambiente <?= $producao ? 'aviso-producao' : 'aviso-teste' ?>" role="status">
-    <?php if ($producao): ?>
-        <strong>Conta real do Melhor Envio.</strong> A compra desconta o valor do saldo de vocês.
-    <?php else: ?>
-        <strong>Ambiente de teste.</strong> O saldo é de mentira e a etiqueta não vale para postar. Para usar de verdade, troque em Configurar.
-    <?php endif; ?>
-</div>
+<?php if ($daVenda): ?>
+    <p class="texto-suave dica-pacote">Confira o pacote e as observações e gere a etiqueta desta venda, ou clique em "Gerar depois" (o botão fica no detalhe da venda).</p>
+<?php endif; ?>
 
 <?php if (!empty($faltaConfig)): ?>
     <div class="alerta alerta-erro">
@@ -151,6 +153,7 @@ require __DIR__ . '/includes/cabecalho.php';
 <form method="post" class="envio-layout" id="form-envio">
     <input type="hidden" name="token" value="<?= e(tokenLogin()) ?>">
     <input type="hidden" name="venda" value="<?= $vendaId ?>">
+    <?php if ($daVenda): ?><input type="hidden" name="da_venda" value="1"><?php endif; ?>
 
     <div class="coluna-pilha">
         <section class="cartao">
@@ -207,6 +210,20 @@ require __DIR__ . '/includes/cabecalho.php';
                 <?php endif; ?>
             </div>
 
+            <div class="campo campo-obs-envio">
+                <label for="observacao">Observações do envio</label>
+                <textarea id="observacao" name="observacao" rows="3" maxlength="<?= ME_OBS_MAX ?>"
+                          placeholder="Ex.: casa de esquina, deixar com o porteiro"><?= e($pacote['observacao']) ?></textarea>
+                <small class="texto-suave">
+                    <?php if (($destinatario['obs'] ?? '') !== ''): ?>Veio das observações do cadastro da cliente. Apague o que não for sobre a entrega.<?php else: ?>O cadastro da cliente não tem observações.<?php endif; ?>
+                    Sai impressa junto com a etiqueta. <span id="obs-contador"></span>
+                </small>
+                <label class="linha-check">
+                    <input type="checkbox" name="obs_complemento" value="1" <?= $pacote['obs_complemento'] ? 'checked' : '' ?>>
+                    Colocar também no complemento do endereço (aparece para o entregador)
+                </label>
+            </div>
+
             <div class="formulario-acoes">
                 <button type="submit" name="acao" value="cotar" class="botao <?= $opcoes === null ? 'botao-primario' : 'botao-secundario' ?>"
                     <?= !empty($faltaCliente) || !empty($faltaConfig) ? 'disabled' : '' ?>><?= icone('busca', 16) ?> <?= $opcoes === null ? 'Ver preços' : 'Ver preços de novo' ?></button>
@@ -256,8 +273,7 @@ require __DIR__ . '/includes/cabecalho.php';
 
                     <div class="formulario-acoes">
                         <button type="submit" name="acao" value="comprar" class="botao botao-primario" id="botao-comprar"
-                                <?= empty($disponiveis) ? 'disabled' : '' ?>
-                                data-producao="<?= $producao ? '1' : '0' ?>">
+                                <?= empty($disponiveis) ? 'disabled' : '' ?>>
                             Comprar e gerar etiqueta
                         </button>
                     </div>
@@ -334,9 +350,9 @@ require __DIR__ . '/includes/cabecalho.php';
                 var escolhida = form.querySelector('input[name="servico"]:checked');
                 if (!escolhida) { ev.preventDefault(); alert('Escolha uma das opções de envio.'); return; }
                 var texto = 'Comprar a etiqueta ' + escolhida.getAttribute('data-nome') + ' por ' + escolhida.getAttribute('data-preco') + '?';
-                texto += botao.getAttribute('data-producao') === '1'
-                    ? '\n\nO valor será descontado do saldo REAL do Melhor Envio.'
-                    : '\n\n(Ambiente de teste: saldo de mentira.)';
+                var obs = form.elements['observacao'] ? form.elements['observacao'].value.trim() : '';
+                texto += obs !== '' ? '\n\nObservações: ' + obs : '\n\n(Sem observações.)';
+                texto += '\n\nO valor será descontado do saldo do Melhor Envio.';
                 if (!window.confirm(texto)) { ev.preventDefault(); return; }
                 botao.textContent = 'Comprando...';
             }
@@ -349,6 +365,14 @@ require __DIR__ . '/includes/cabecalho.php';
             }
             form.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
         });
+
+        // Contador de letras das observações
+        var obsCampo = form.elements['observacao'], obsContador = document.getElementById('obs-contador');
+        if (obsCampo && obsContador) {
+            var contar = function () { obsContador.textContent = '(' + obsCampo.value.length + '/' + obsCampo.maxLength + ')'; };
+            obsCampo.addEventListener('input', contar);
+            contar();
+        }
 
         var opcoes = document.getElementById('opcoes');
         if (opcoes) { opcoes.scrollIntoView({ behavior: 'smooth', block: 'start' }); }

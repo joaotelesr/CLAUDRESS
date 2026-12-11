@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/../config/config.php';
 require_once RAIZ_PROJETO . '/funcoes/condicao_editar_funcoes.php';
+require_once RAIZ_PROJETO . '/funcoes/venda_vendedor_funcoes.php';
 
 $id   = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 $cond = $id > 0 ? buscarCondicao($id) : null;
@@ -16,15 +17,24 @@ if ($cond === null) {
 
 $erros  = [];
 $estado = estadoEdicaoCondicao($cond);
+$vendedorAtual   = vendedorDaVenda($id);
+$vendedorEscolha = ehPost() ? (int) ($_POST['vendedor_id'] ?? 0) : $vendedorAtual;
+$opcoesVendedor  = opcoesVendedores($vendedorAtual);
 
 if (ehPost()) {
     $r      = prepararEdicaoCondicao($cond, $_POST);
     $erros  = $r['erros'];
     $estado = $r['estado'];
+    if (!in_array($vendedorEscolha, array_map(fn($v) => (int) $v['CODIGO'], $opcoesVendedor), true)) {
+        $erros[] = 'Selecione o vendedor.';
+    }
     if (empty($erros)) {
         try {
             $res = salvarEdicaoCondicao($id, $r['dados']);
             $partes = [];
+            if ($vendedorEscolha !== $vendedorAtual) {
+                $partes[] = 'vendedor trocado para ' . trocarVendedorVenda($id, $vendedorEscolha);
+            }
             if ($res['adicionadas'] > 0) {
                 $partes[] = $res['adicionadas'] . ' peça(s) a mais saíram do estoque';
             }
@@ -112,6 +122,15 @@ require __DIR__ . '/includes/cabecalho.php';
             <section class="cartao">
                 <div class="cartao-titulo"><h2>Resumo</h2></div>
                 <div class="formulario-grade">
+                    <div class="campo campo-largo">
+                        <label for="vendedor_id">Vendedor *</label>
+                        <select id="vendedor_id" name="vendedor_id" required>
+                            <option value="" <?= $vendedorEscolha > 0 ? '' : 'selected' ?>>Selecione...</option>
+                            <?php foreach ($opcoesVendedor as $ov): ?>
+                                <option value="<?= (int) $ov['CODIGO'] ?>" <?= (int) $ov['CODIGO'] === $vendedorEscolha ? 'selected' : '' ?>><?= e($ov['NOME']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
                     <div class="campo">
                         <label for="desconto">Desconto (R$)</label>
                         <input type="text" id="desconto" name="desconto" inputmode="decimal" value="<?= e(number_format((float) $estado['desconto'], 2, ',', '')) ?>">

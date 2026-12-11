@@ -41,6 +41,9 @@ $voltar   = $origem > 0 ? 'produto_form.php?id=' . $origem : 'produtos.php';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Etiquetas · <?= e(NOME_LOJA) ?></title>
+    <link rel="icon" href="../IMG/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="../IMG/logo-192.png">
+    <link rel="apple-touch-icon" href="../IMG/apple-touch-icon.png">
     <link rel="stylesheet" href="../CSS/etiquetas.css?v=<?= (int) @filemtime(RAIZ_PROJETO . '/CSS/etiquetas.css') ?>">
     <style id="etiqueta-pagina">@page { size: 103mm 70mm; margin: 0; }</style>
 </head>

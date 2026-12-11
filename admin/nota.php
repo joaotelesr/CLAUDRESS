@@ -43,6 +43,9 @@ function linhaCupom(string $rotulo, string $valor, string $classe = ''): string
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($titulo) ?> · <?= e(NOME_LOJA) ?></title>
+    <link rel="icon" href="../IMG/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="../IMG/logo-192.png">
+    <link rel="apple-touch-icon" href="../IMG/apple-touch-icon.png">
     <link rel="stylesheet" href="../CSS/nota.css">
 </head>
 <body>

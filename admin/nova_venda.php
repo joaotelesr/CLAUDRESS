@@ -10,9 +10,11 @@
  * Forma "Crediário": escolhe nº de parcelas e 1º vencimento; as parcelas aparecem em crediario.php para dar baixa.
  * Abaixo do campo Frete: fretes cobrados nas compras anteriores da cliente, com o valor de cada compra
  * (buscar.php?tipo=fretes), para servir de referência ao digitar o frete. "Usar" põe o valor no campo.
- * Quadro "Entrega" ("Enviar para a cliente"): endereço do cadastro ou outro endereço (pergunta se atualiza o cadastro),
- * peso e medidas do pacote, e o frete calculado no Melhor Envio (Correios e transportadoras, frete_cotar.php) vai para
- * o campo Frete. Serviço, pacote e endereço ficam guardados para a tela da etiqueta (envio_etiqueta.php).
+ * Quadro "Entrega": "Não envia", "Só calcular o frete" ou "Calcular e gerar etiqueta". Nos dois últimos: endereço do
+ * cadastro ou outro endereço (pergunta se atualiza o cadastro), peso e medidas do pacote, e o frete calculado no Melhor
+ * Envio (Correios e transportadoras, frete_cotar.php) vai para o campo Frete. Serviço, pacote e endereço ficam guardados
+ * para a tela da etiqueta (envio_etiqueta.php). "Calcular e gerar etiqueta" abre a tela da etiqueta depois de finalizar;
+ * na Condição a etiqueta NUNCA é gerada (o frete fica só como cálculo).
  * Quadro "Venda da live": marcado, pede a data da live; a venda ou condição aparece na tela Live (live.php)
  * nessa data. Ao finalizar uma condição da live, a venda nova já vem marcada com a mesma data.
  */
@@ -59,6 +61,10 @@ if (!ehPost() && (int) ($_GET['troca'] ?? 0) > 0) {
     $estado = $estadoTroca;
 }
 
+// Quadro Entrega: '' = não envia, 'calcular' = só calcula o frete, 'etiqueta' = calcula e gera a etiqueta ao finalizar
+$freteModo   = in_array($_POST['frete_modo'] ?? '', ['calcular', 'etiqueta'], true) ? $_POST['frete_modo'] : '';
+$freteLigado = $freteModo !== '';
+
 if (ehPost()) {
     $r      = prepararNovaVenda($_POST);
     $erros  = $r['erros'];
@@ -66,7 +72,7 @@ if (ehPost()) {
 
     // Entrega em outro endereço: confere antes de gravar a venda
     $outroEndereco = null;
-    if (!empty($_POST['frete_correios']) && ($_POST['entrega_tipo'] ?? '') === 'outro') {
+    if ($freteLigado && ($_POST['entrega_tipo'] ?? '') === 'outro' && ($_POST['acao'] ?? '') !== 'condicao') {
         [$outroEndereco, $errosEntrega] = lerEnderecoEntrega($_POST);
         $erros = array_merge($erros, $errosEntrega);
     }
@@ -86,7 +92,8 @@ if (ehPost()) {
                     . ($liveData !== null ? ' Está na live de ' . formatarData($liveData) . '.' : ''));
                 redirecionar('venda_detalhe.php?id=' . $codigo . '&imprimir=1');   // janela: imprimir nota e/ou mandar mensagem
             }
-            if (!empty($_POST['frete_correios'])) {
+            // A partir daqui é venda (a Condição já saiu acima): só venda pode gerar etiqueta
+            if ($freteLigado) {
                 try {
                     salvarFreteEscolhido((int) $codigo, $_POST);   // a etiqueta já abre com este serviço e pacote
                     if ($outroEndereco !== null) {
@@ -117,6 +124,9 @@ if (ehPost()) {
                 }
             }
             definirMensagem('sucesso', $msg);
+            if ($freteModo === 'etiqueta') {
+                redirecionar('envio_etiqueta.php?venda=' . $codigo . '&da_venda=1');   // gera a etiqueta; depois volta ao detalhe (nota)
+            }
             redirecionar('venda_detalhe.php?id=' . $codigo . '&imprimir=1');   // o detalhe pergunta se quer imprimir a nota
         } catch (RuntimeException $ex) {
             $erros[] = $ex->getMessage();
@@ -146,7 +156,7 @@ $configEnvio = configMelhorEnvio();
 $freteVenda  = [
     'pacotes'     => pacotesPadrao($configEnvio),
     'configurado' => empty(pendenciasCotacao($configEnvio)),
-    'marcado'     => !empty($_POST['frete_correios']),
+    'modo'        => $freteModo,
     'entrega_tipo' => ($_POST['entrega_tipo'] ?? '') === 'outro' ? 'outro' : 'cadastro',
     'entrega_atualizar' => in_array($_POST['entrega_atualizar'] ?? '', ['sim', 'nao'], true) ? $_POST['entrega_atualizar'] : '',
     'entrega'     => lerEnderecoEntrega($_POST)[0],
@@ -208,6 +218,8 @@ require __DIR__ . '/includes/cabecalho.php';
                         <input type="hidden" name="cliente_id" id="cliente-id" value="">
                         <input type="search" id="cliente-busca" placeholder="Digite o nome ou CPF...">
                         <ul class="sugestoes" id="cliente-sugestoes" hidden></ul>
+                        <button type="button" class="botao botao-secundario botao-pequeno" id="editar-cliente" hidden
+                                style="margin-top:6px;align-self:flex-start" title="Abre o cadastro da cliente numa janela, sem sair da venda">Editar dados da cliente</button>
                     </div>
                     <div class="campo">
                         <label for="vendedor_id">Vendedor *</label>
@@ -294,18 +306,28 @@ require __DIR__ . '/includes/cabecalho.php';
 
             <!-- Entrega: frete pelo Melhor Envio (Correios e transportadoras) com o endereço do cadastro ou outro -->
             <section class="cartao cartao-entrega" id="bloco-frete">
-                <div class="cartao-titulo">
-                    <h2>Entrega</h2>
-                    <label class="linha-check entrega-liga">
-                        <input type="checkbox" name="frete_correios" id="frete-correios" value="1" <?= $freteVenda['marcado'] ? 'checked' : '' ?>>
-                        Enviar para a cliente
+                <div class="cartao-titulo"><h2>Entrega</h2></div>
+                <div class="frete-modos" role="radiogroup" aria-label="Entrega">
+                    <label class="frete-modo">
+                        <input type="radio" name="frete_modo" value="" <?= $freteVenda['modo'] === '' ? 'checked' : '' ?>>
+                        <span><strong>Não envia</strong><small>venda no balcão</small></span>
+                    </label>
+                    <label class="frete-modo">
+                        <input type="radio" name="frete_modo" value="calcular" <?= $freteVenda['modo'] === 'calcular' ? 'checked' : '' ?>>
+                        <span><strong>Só calcular o frete</strong><small>calculadora: preenche o Frete, não gera etiqueta</small></span>
+                    </label>
+                    <label class="frete-modo" id="frete-modo-etiqueta">
+                        <input type="radio" name="frete_modo" value="etiqueta" <?= $freteVenda['modo'] === 'etiqueta' ? 'checked' : '' ?>>
+                        <span><strong>Calcular e gerar etiqueta</strong><small>ao finalizar a venda, abre a etiqueta do Melhor Envio</small></span>
                     </label>
                 </div>
-                <p class="texto-suave entrega-dica" id="entrega-dica">Marque para calcular o frete (Correios e transportadoras do Melhor Envio). Venda no balcão não precisa.</p>
+                <?php if (!$emCondicao && !$emTroca): ?>
+                    <p class="texto-suave frete-modo-aviso" id="frete-modo-aviso">Em <strong>Condição</strong> a etiqueta não é gerada: o frete fica só como cálculo. A etiqueta sai quando a condição virar venda.</p>
+                <?php endif; ?>
 
                 <div id="frete-painel" hidden>
                     <?php if (!$freteVenda['configurado']): ?>
-                        <p class="frete-aviso">Para calcular, configure o Melhor Envio em <a href="envio_config.php">Envios → Configurar</a>. Dá para digitar o frete à mão no quadro Pagamento.</p>
+                        <p class="frete-aviso">Para calcular, configure o Melhor Envio em <a href="envio_config.php">Melhor Envio</a> (menu lateral). Dá para digitar o frete à mão no quadro Pagamento.</p>
                     <?php else: ?>
                         <div class="entrega-passo">
                             <h3>1. Para onde vai</h3>
@@ -462,8 +484,20 @@ require __DIR__ . '/includes/cabecalho.php';
     </div>
 </div>
 
+<!-- Janela para editar os dados da cliente escolhida (abre o cadastro de clientes dentro da Nova venda) -->
+<div class="janela-fundo" id="janela-cliente" hidden>
+    <div class="janela" role="dialog" aria-modal="true" aria-labelledby="janela-cliente-titulo">
+        <div class="janela-topo">
+            <h2 id="janela-cliente-titulo">Editar cliente</h2>
+            <button type="button" class="janela-fechar" id="janela-cliente-fechar" title="Fechar" aria-label="Fechar">&times;</button>
+        </div>
+        <iframe id="janela-cliente-quadro" title="Editar cliente" src="about:blank"></iframe>
+    </div>
+</div>
+
 <?php // ?v= muda quando o arquivo muda: o navegador não usa uma cópia antiga guardada (cache) ?>
 <script src="../JS/frete_venda.js?v=<?= (int) @filemtime(RAIZ_PROJETO . '/JS/frete_venda.js') ?>"></script>
+<script src="../JS/cliente_janela.js?v=<?= (int) @filemtime(RAIZ_PROJETO . '/JS/cliente_janela.js') ?>"></script>
 <script src="../JS/venda.js?v=<?= (int) @filemtime(RAIZ_PROJETO . '/JS/venda.js') ?>"></script>
 <script src="../JS/live_venda.js?v=<?= (int) @filemtime(RAIZ_PROJETO . '/JS/live_venda.js') ?>"></script>
 <?php require __DIR__ . '/includes/rodape.php'; ?>

@@ -15,6 +15,9 @@ $modoJanela   = !empty($modoJanela);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($tituloPagina) ?> · <?= e(NOME_LOJA) ?></title>
+    <link rel="icon" href="../IMG/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="../IMG/logo-192.png">
+    <link rel="apple-touch-icon" href="../IMG/apple-touch-icon.png">
     <script>
         /* Aplica o tema salvo (claro/escuro) antes de desenhar a página, para não piscar. */
         (function () {
